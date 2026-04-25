@@ -1,0 +1,108 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@keyframes page-enter {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.page-enter {
+  animation: page-enter 0.18s ease-out both;
+}
+
+@keyframes bell-ring {
+  0%   { transform: rotate(0deg); }
+  10%  { transform: rotate(18deg); }
+  20%  { transform: rotate(-16deg); }
+  30%  { transform: rotate(14deg); }
+  40%  { transform: rotate(-12deg); }
+  50%  { transform: rotate(8deg); }
+  60%  { transform: rotate(-6deg); }
+  70%  { transform: rotate(4deg); }
+  80%  { transform: rotate(-2deg); }
+  90%  { transform: rotate(1deg); }
+  100% { transform: rotate(0deg); }
+}
+
+@keyframes badge-pop {
+  0%   { transform: scale(0); opacity: 0; }
+  70%  { transform: scale(1.3); }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+@keyframes slideInUp {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes scaleUp {
+  from {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+* {
+  @apply box-border;
+}
+
+html {
+  @apply scroll-smooth;
+  overflow-x: hidden;
+}
+
+body {
+  background-color: #FAF8F4;
+  font-family: 'DM Sans', sans-serif;
+  overflow-x: hidden;
+}
+
+/* ── Dark mode ultra-sombre ── */
+html.dark body {
+  background-color: #07070a;
+}
+html.dark .bg-gray-900  { background-color: #07070a; }
+html.dark .bg-gray-800  { background-color: #0e0e11; }
+html.dark .bg-gray-700  { background-color: #17171b; }
+html.dark .bg-gray-700\/50 { background-color: rgba(23,23,27,0.5); }
+html.dark .hover\:bg-gray-700\/50:hover { background-color: rgba(23,23,27,0.5); }
+html.dark .border-gray-700 { border-color: #1f1f24; }
+html.dark .border-gray-600 { border-color: #26262c; }
+html.dark .hover\:bg-gray-700:hover  { background-color: #17171b; }
+html.dark .hover\:bg-gray-600:hover  { background-color: #1f1f24; }
+
+h1, h2, h3, h4, h5, h6 {
+  font-weight: 700;
+}
+
+button {
+  @apply transition-colors;
+}
+
+a {
+  @apply transition-colors;
+}
+
+input,
+textarea,
+select {
+  @apply rounded border border-gray-300 transition-colors focus:border-[#10B981] focus:outline-none focus:ring-2 focus:ring-[#10B981]/20;
+}
+
+button:not([disabled]) {
+  @apply cursor-pointer;
+}
+
+button[disabled] {
+  @apply cursor-not-allowed opacity-50;
+}

@@ -1,0 +1,295 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model User {
+  id                 String      @id @default(cuid())
+  email              String      @unique
+  emailVerified      DateTime?
+  name               String?
+  image              String?
+  password           String?
+  createdAt          DateTime    @default(now())
+  updatedAt          DateTime    @updatedAt
+
+  // Relations
+  accounts           Account[]
+  sessions           Session[]
+  subscription       Subscription?
+  vaults             Vault[]
+  partnerVaults      Vault[]           @relation("VaultPartner")
+  penalties          Penalty[]
+  reminderSettings   ReminderSettings?
+  savedPaymentMethods SavedPaymentMethod[]
+  withdrawRequests   WithdrawRequest[]
+  messages           Message[]
+  notifications      Notification[]
+  coffreForts        CoffreFort[]
+  typingIndicators   TypingIndicator[]
+}
+
+model SavedPaymentMethod {
+  id                    String   @id @default(cuid())
+  userId                String
+  stripePaymentMethodId String   @unique
+  brand                 String
+  last4                 String
+  expMonth              Int
+  expYear               Int
+  createdAt             DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model Account {
+  id                 String  @id @default(cuid())
+  userId             String
+  type               String
+  provider           String
+  providerAccountId  String
+  refresh_token      String?  @db.Text
+  access_token       String?  @db.Text
+  expires_at         Int?
+  token_type         String?
+  scope              String?
+  id_token           String?  @db.Text
+  session_state      String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
+
+model Subscription {
+  id                    String   @id @default(cuid())
+  userId                String   @unique
+  stripeCustomerId      String?  @unique
+  stripeSubscriptionId  String?  @unique
+  status                String   @default("inactive") // active, inactive, canceled, past_due
+  plan                  String?  // pro, premium, annuel
+  currentPeriodStart    DateTime?
+  currentPeriodEnd      DateTime?
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Vault {
+  id                String       @id @default(cuid())
+  userId            String
+  partnerId         String?      // userId du partenaire duo (null = coffre solo)
+  name              String
+  description       String?
+  goalAmount        Int          // montant en centimes
+  balanceInCents    Int          @default(0) // solde en centimes
+  lockType          String       // "date" ou "goal"
+  lockUntilDate     DateTime?
+  unlockCodeHash      String       // Hash bcrypt/argon2
+  unlockCodeEncrypted String?      // Code chiffré AES pour affichage dans paramètres
+  penaltyAmount     Int?         // Montant pénalité en centimes (null = défaut 350)
+  createdAt         DateTime     @default(now())
+  updatedAt         DateTime     @updatedAt
+  isActive          Boolean      @default(true)
+
+  user              User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  partner           User?        @relation("VaultPartner", fields: [partnerId], references: [id])
+  transactions      Transaction[]
+  penalties         Penalty[]
+  invitations       VaultInvitation[]
+  withdrawRequests  WithdrawRequest[]
+  messages          Message[]
+  typingIndicators  TypingIndicator[]
+
+  @@index([userId])
+  @@index([partnerId])
+}
+
+model VaultInvitation {
+  id            String   @id @default(cuid())
+  vaultId       String
+  invitedEmail  String
+  token         String   @unique
+  status        String   @default("pending") // "pending" | "accepted" | "declined"
+  createdAt     DateTime @default(now())
+  expiresAt     DateTime
+
+  vault         Vault    @relation(fields: [vaultId], references: [id], onDelete: Cascade)
+
+  @@index([invitedEmail])
+  @@index([vaultId])
+}
+
+model Transaction {
+  id           String   @id @default(cuid())
+  vaultId      String
+  type         String   // "deposit", "withdraw", "penalty"
+  amountInCents Int     // montant en centimes
+  note         String?
+  createdAt    DateTime @default(now())
+
+  vault Vault @relation(fields: [vaultId], references: [id], onDelete: Cascade)
+
+  @@index([vaultId])
+  @@index([createdAt])
+}
+
+model Penalty {
+  id           String   @id @default(cuid())
+  userId       String
+  vaultId      String
+  amountInCents Int     @default(350) // 3,50€ en centimes
+  status       String   @default("due") // "due", "paid"
+  createdAt    DateTime @default(now())
+  paidAt       DateTime?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  vault Vault @relation(fields: [vaultId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([status])
+}
+
+model ReminderSettings {
+  id        String   @id @default(cuid())
+  userId    String   @unique
+  frequency String   @default("daily") // "daily", "weekly"
+  hour      Int      @default(9) // 0-23
+  enabled   Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Message {
+  id         String   @id @default(cuid())
+  vaultId    String
+  senderId   String?  // null = message système automatique
+  content    String
+  type       String   @default("text") // "text" | "withdraw_request" | "system"
+  metadata   String?  // JSON : { withdrawRequestId, amount, isBreakingRules }
+  createdAt  DateTime @default(now())
+
+  vault  Vault @relation(fields: [vaultId], references: [id], onDelete: Cascade)
+  sender User? @relation(fields: [senderId], references: [id], onDelete: SetNull)
+
+  @@index([vaultId])
+  @@index([senderId])
+}
+
+model WithdrawRequest {
+  id                     String    @id @default(cuid())
+  vaultId                String
+  requesterId            String    // userId de celui qui veut retirer
+  amountInCents          Int
+  unlockCode             String    // code en clair temporaire (chiffré côté serveur avant stockage)
+  status                 String    @default("pending") // "pending" | "approved" | "rejected"
+  isBreakingRules        Boolean   @default(false)
+  penaltyPaymentIntentId String?
+  createdAt              DateTime  @default(now())
+  expiresAt              DateTime
+  respondedAt            DateTime?
+
+  vault     Vault @relation(fields: [vaultId], references: [id], onDelete: Cascade)
+  requester User  @relation(fields: [requesterId], references: [id], onDelete: Cascade)
+
+  @@index([vaultId])
+  @@index([requesterId])
+  @@index([status])
+}
+
+// Coffre Fort — épargne simple sans abonnement requis
+model CoffreFort {
+  id                  String   @id @default(cuid())
+  userId              String
+  name                String
+  description         String?
+  balanceInCents      Int      @default(0)
+  unlockCodeHash      String
+  unlockCodeEncrypted String?
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  user         User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  transactions CoffreFortTransaction[]
+
+  @@index([userId])
+}
+
+model CoffreFortTransaction {
+  id                    String   @id @default(cuid())
+  coffreFortId          String
+  type                  String   // "deposit" | "withdraw"
+  amountInCents         Int
+  note                  String?
+  stripePaymentIntentId String?  @unique
+  createdAt             DateTime @default(now())
+
+  coffreFort CoffreFort @relation(fields: [coffreFortId], references: [id], onDelete: Cascade)
+
+  @@index([coffreFortId])
+}
+
+// Notifications persistantes par utilisateur
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  // Types : 'invitation' | 'withdraw_request' | 'message' | 'deposit' | 'system'
+  type      String
+  title     String
+  body      String
+  // Données additionnelles pour la navigation (JSON sérialisé)
+  data      String?
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, read])
+  @@index([userId, createdAt])
+}
+
+model TypingIndicator {
+  id               String    @id @default(cuid())
+  userId           String
+  vaultId          String
+  isTyping         Boolean   @default(false)
+  isRecording      Boolean   @default(false)
+  typingUpdatedAt  DateTime  @default(now())
+  lastReadAt       DateTime?
+  updatedAt        DateTime  @updatedAt
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  vault Vault @relation(fields: [vaultId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, vaultId])
+  @@index([vaultId])
+}

@@ -1,0 +1,1174 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - Coffre Discipline</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #0D1F17 0%, #0F2820 100%);
+            color: #F0F4F0;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .container {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        /* ===== SIDEBAR ===== */
+        .sidebar {
+            width: 280px;
+            background: linear-gradient(180deg, rgba(11, 31, 23, 0.95) 0%, rgba(13, 31, 23, 0.98) 100%);
+            border-right: 1px solid rgba(79, 125, 93, 0.2);
+            padding: 32px 24px;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 4px 0 16px rgba(0, 0, 0, 0.5);
+            position: fixed;
+            height: 100vh;
+            overflow-y: auto;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 48px;
+            font-weight: 700;
+            font-size: 18px;
+            background: linear-gradient(135deg, #F5C842, #4CAF7D);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .logo-icon {
+            font-size: 24px;
+        }
+
+        .nav-menu {
+            flex: 1;
+            list-style: none;
+        }
+
+        .nav-item {
+            margin-bottom: 16px;
+        }
+
+        .nav-link {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 16px;
+            color: #A8C5B0;
+            text-decoration: none;
+            border-radius: 8px;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        .nav-link:hover {
+            color: #F0F4F0;
+            background: rgba(79, 125, 93, 0.15);
+        }
+
+        .nav-link.active {
+            background: linear-gradient(135deg, #F5C842, #4CAF7D);
+            color: #0D1F17;
+            font-weight: 600;
+        }
+
+        .user-profile {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 16px;
+            background: rgba(79, 125, 93, 0.1);
+            border-radius: 12px;
+            border: 1px solid rgba(79, 125, 93, 0.2);
+            margin-top: auto;
+        }
+
+        .avatar {
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #F5C842, #4CAF7D);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            color: #0D1F17;
+            font-size: 18px;
+        }
+
+        .user-info h4 {
+            font-size: 13px;
+            font-weight: 600;
+            color: #F0F4F0;
+            margin-bottom: 4px;
+        }
+
+        .streak-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            background: linear-gradient(135deg, #F5C842, #FFE082);
+            color: #0D1F17;
+            padding: 4px 8px;
+            border-radius: 6px;
+            font-size: 11px;
+            font-weight: 700;
+        }
+
+        /* ===== MAIN CONTENT ===== */
+        .main-content {
+            margin-left: 280px;
+            flex: 1;
+            padding: 32px;
+        }
+
+        /* ===== HEADER ===== */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 40px;
+            flex-wrap: wrap;
+            gap: 20px;
+        }
+
+        .welcome-section h1 {
+            font-size: 32px;
+            font-weight: 700;
+            margin-bottom: 8px;
+            color: #F0F4F0;
+        }
+
+        .welcome-section p {
+            color: #A8C5B0;
+            font-size: 14px;
+        }
+
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .streak-display {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            background: linear-gradient(135deg, rgba(245, 200, 66, 0.15), rgba(76, 175, 125, 0.15));
+            padding: 16px 24px;
+            border-radius: 12px;
+            border: 1px solid rgba(245, 200, 66, 0.3);
+        }
+
+        .streak-display .fire {
+            font-size: 28px;
+        }
+
+        .streak-display-content h3 {
+            font-size: 12px;
+            color: #A8C5B0;
+            font-weight: 500;
+            margin-bottom: 2px;
+        }
+
+        .streak-display-content p {
+            font-size: 24px;
+            font-weight: 700;
+            background: linear-gradient(135deg, #F5C842, #4CAF7D);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .btn-create-vault {
+            padding: 14px 28px;
+            background: linear-gradient(135deg, #2E7D52, #F5C842);
+            color: #0D1F17;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 12px rgba(245, 200, 66, 0.2);
+        }
+
+        .btn-create-vault:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(245, 200, 66, 0.3);
+        }
+
+        /* ===== METRICS CARDS ===== */
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 20px;
+            margin-bottom: 40px;
+        }
+
+        .metric-card {
+            background: linear-gradient(135deg, rgba(46, 125, 82, 0.1), rgba(245, 200, 66, 0.05));
+            border: 1px solid rgba(76, 175, 125, 0.2);
+            border-radius: 12px;
+            padding: 24px;
+            border-top: 3px solid transparent;
+            border-image: linear-gradient(135deg, #F5C842, #4CAF7D) 1;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .metric-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: linear-gradient(135deg, #F5C842, #4CAF7D);
+        }
+
+        .metric-label {
+            font-size: 12px;
+            color: #A8C5B0;
+            font-weight: 500;
+            margin-bottom: 8px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .metric-value {
+            font-size: 28px;
+            font-weight: 700;
+            color: #F0F4F0;
+            margin-bottom: 8px;
+        }
+
+        .metric-detail {
+            font-size: 12px;
+            color: #A8C5B0;
+        }
+
+        /* ===== VAULTS SECTION ===== */
+        .section-title {
+            font-size: 18px;
+            font-weight: 700;
+            color: #F0F4F0;
+            margin-bottom: 20px;
+            margin-top: 40px;
+            padding-bottom: 12px;
+            border-bottom: 2px solid rgba(76, 175, 125, 0.2);
+        }
+
+        .vaults-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 24px;
+            margin-bottom: 40px;
+        }
+
+        .vault-card {
+            background: linear-gradient(135deg, rgba(46, 125, 82, 0.1), rgba(245, 200, 66, 0.05));
+            border: 1px solid rgba(76, 175, 125, 0.2);
+            border-radius: 12px;
+            padding: 24px;
+            transition: all 0.3s ease;
+        }
+
+        .vault-card:hover {
+            transform: translateY(-4px);
+            border-color: rgba(245, 200, 66, 0.4);
+            box-shadow: 0 12px 32px rgba(245, 200, 66, 0.15);
+        }
+
+        .vault-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: start;
+            margin-bottom: 16px;
+        }
+
+        .vault-title {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            color: #F0F4F0;
+        }
+
+        .vault-icon {
+            font-size: 20px;
+        }
+
+        .vault-status {
+            font-size: 12px;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-weight: 600;
+        }
+
+        .status-locked {
+            background: rgba(31, 41, 55, 0.6);
+            color: #FFE082;
+        }
+
+        .status-unlocked {
+            background: rgba(76, 175, 125, 0.3);
+            color: #4CAF7D;
+        }
+
+        .vault-amount {
+            margin-bottom: 12px;
+        }
+
+        .amount-label {
+            font-size: 11px;
+            color: #A8C5B0;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 4px;
+        }
+
+        .amount-current {
+            font-size: 20px;
+            font-weight: 700;
+            color: #F5C842;
+            display: flex;
+            gap: 4px;
+        }
+
+        .amount-goal {
+            font-size: 13px;
+            color: #A8C5B0;
+            margin-top: 4px;
+        }
+
+        .progress-container {
+            margin: 16px 0;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: rgba(79, 125, 93, 0.2);
+            border-radius: 4px;
+            overflow: hidden;
+            border: 1px solid rgba(79, 125, 93, 0.3);
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #F5C842, #4CAF7D);
+            transition: width 0.5s ease;
+        }
+
+        .progress-label {
+            display: flex;
+            justify-content: space-between;
+            font-size: 11px;
+            color: #A8C5B0;
+            margin-top: 4px;
+        }
+
+        .vault-date {
+            font-size: 12px;
+            color: #A8C5B0;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .btn-add-funds {
+            width: 100%;
+            padding: 10px 16px;
+            background: linear-gradient(135deg, #F5C842, #4CAF7D);
+            color: #0D1F17;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            font-size: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .btn-add-funds:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(245, 200, 66, 0.2);
+        }
+
+        /* ===== ALERT PENALTY ===== */
+        .penalty-alert {
+            background: linear-gradient(135deg, rgba(245, 200, 66, 0.1), rgba(245, 200, 66, 0.05));
+            border: 2px solid #F5C842;
+            border-radius: 12px;
+            padding: 20px 24px;
+            margin-bottom: 40px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .penalty-content {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .penalty-icon {
+            font-size: 32px;
+            line-height: 1;
+        }
+
+        .penalty-text h3 {
+            font-size: 14px;
+            font-weight: 600;
+            color: #F0F4F0;
+            margin-bottom: 4px;
+        }
+
+        .penalty-text p {
+            font-size: 12px;
+            color: #A8C5B0;
+        }
+
+        .btn-cancel {
+            padding: 10px 20px;
+            background: linear-gradient(135deg, #2E7D52, #F5C842);
+            color: #0D1F17;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            font-size: 12px;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: all 0.3s ease;
+        }
+
+        .btn-cancel:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(245, 200, 66, 0.2);
+        }
+
+        /* ===== CHARTS SECTION ===== */
+        .charts-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 24px;
+            margin-bottom: 40px;
+        }
+
+        .chart-card {
+            background: linear-gradient(135deg, rgba(46, 125, 82, 0.1), rgba(245, 200, 66, 0.05));
+            border: 1px solid rgba(76, 175, 125, 0.2);
+            border-radius: 12px;
+            padding: 24px;
+        }
+
+        .chart-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: #F0F4F0;
+            margin-bottom: 20px;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 300px;
+        }
+
+        /* ===== REMINDERS SECTION ===== */
+        .reminders-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 24px;
+            margin-bottom: 40px;
+        }
+
+        .reminder-card {
+            background: linear-gradient(135deg, rgba(46, 125, 82, 0.1), rgba(245, 200, 66, 0.05));
+            border: 1px solid rgba(76, 175, 125, 0.2);
+            border-radius: 12px;
+            padding: 24px;
+        }
+
+        .reminder-card h3 {
+            font-size: 14px;
+            font-weight: 600;
+            color: #F0F4F0;
+            margin-bottom: 12px;
+        }
+
+        .next-reminder {
+            background: rgba(79, 125, 93, 0.15);
+            padding: 16px;
+            border-radius: 8px;
+            border-left: 3px solid #F5C842;
+            font-size: 13px;
+            color: #A8C5B0;
+            line-height: 1.6;
+        }
+
+        .next-reminder strong {
+            color: #F0F4F0;
+            display: block;
+            margin-bottom: 4px;
+        }
+
+        .motivation-quote {
+            font-size: 13px;
+            font-style: italic;
+            color: #A8C5B0;
+            line-height: 1.8;
+            margin-bottom: 12px;
+        }
+
+        .motivation-author {
+            text-align: right;
+            font-size: 12px;
+            color: #4CAF7D;
+            font-weight: 600;
+        }
+
+        /* ===== TRANSACTIONS SECTION ===== */
+        .transactions-card {
+            background: linear-gradient(135deg, rgba(46, 125, 82, 0.1), rgba(245, 200, 66, 0.05));
+            border: 1px solid rgba(76, 175, 125, 0.2);
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 40px;
+        }
+
+        .transactions-filter {
+            margin-bottom: 20px;
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .filter-btn {
+            padding: 6px 14px;
+            background: rgba(76, 175, 125, 0.15);
+            color: #A8C5B0;
+            border: 1px solid rgba(76, 175, 125, 0.2);
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .filter-btn.active {
+            background: linear-gradient(135deg, #F5C842, #4CAF7D);
+            color: #0D1F17;
+            border-color: transparent;
+        }
+
+        .filter-btn:hover {
+            border-color: rgba(76, 175, 125, 0.4);
+        }
+
+        .transactions-list {
+            list-style: none;
+        }
+
+        .transaction-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 16px 0;
+            border-bottom: 1px solid rgba(76, 175, 125, 0.15);
+        }
+
+        .transaction-item:last-child {
+            border-bottom: none;
+        }
+
+        .transaction-info {
+            flex: 1;
+        }
+
+        .transaction-name {
+            font-size: 13px;
+            font-weight: 600;
+            color: #F0F4F0;
+            margin-bottom: 4px;
+        }
+
+        .transaction-date {
+            font-size: 12px;
+            color: #A8C5B0;
+        }
+
+        .transaction-amount {
+            font-weight: 700;
+            font-size: 14px;
+            text-align: right;
+        }
+
+        .amount-deposit {
+            color: #4CAF7D;
+        }
+
+        .amount-penalty {
+            color: #E74C3C;
+            opacity: 0.7;
+        }
+
+        .amount-unlock {
+            color: #F5C842;
+        }
+
+        /* ===== RESPONSIVE ===== */
+        @media (max-width: 1200px) {
+            .charts-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .reminders-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .sidebar {
+                position: fixed;
+                left: -280px;
+                width: 280px;
+                z-index: 1000;
+                transition: left 0.3s ease;
+                top: 0;
+                height: 100vh;
+            }
+
+            .sidebar.active {
+                left: 0;
+            }
+
+            .main-content {
+                margin-left: 0;
+                padding: 20px;
+            }
+
+            .header {
+                display: flex;
+                flex-direction: column;
+                align-items: flex-start;
+            }
+
+            .header-right {
+                width: 100%;
+                flex-direction: column;
+            }
+
+            .btn-create-vault {
+                width: 100%;
+            }
+
+            .metrics-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .vaults-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .reminders-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .main-content {
+                padding: 16px;
+            }
+
+            .welcome-section h1 {
+                font-size: 24px;
+            }
+
+            .metrics-grid {
+                grid-template-columns: 1fr;
+                gap: 12px;
+            }
+
+            .metric-card {
+                padding: 16px;
+            }
+
+            .penalty-alert {
+                flex-direction: column;
+                gap: 16px;
+            }
+
+            .penalty-content {
+                flex-direction: column;
+                width: 100%;
+            }
+
+            .btn-cancel {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- SIDEBAR -->
+        <aside class="sidebar">
+            <div class="logo">
+                <span class="logo-icon">🔐</span>
+                <span>Coffre Discipline</span>
+            </div>
+
+            <ul class="nav-menu">
+                <li class="nav-item">
+                    <a class="nav-link active" onclick="setActive(this)">
+                        <span>📊</span>
+                        <span>Tableau de bord</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" onclick="setActive(this)">
+                        <span>🔒</span>
+                        <span>Mes Coffres</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" onclick="setActive(this)">
+                        <span>📈</span>
+                        <span>Statistiques</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" onclick="setActive(this)">
+                        <span>🔔</span>
+                        <span>Rappels</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" onclick="setActive(this)">
+                        <span>⚙️</span>
+                        <span>Paramètres</span>
+                    </a>
+                </li>
+            </ul>
+
+            <div class="user-profile">
+                <div class="avatar">JD</div>
+                <div class="user-info">
+                    <h4>Jean Dubois</h4>
+                    <div class="streak-badge">
+                        <span>🔥</span>
+                        <span>47 jours</span>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- MAIN CONTENT -->
+        <main class="main-content">
+            <!-- HEADER -->
+            <div class="header">
+                <div class="welcome-section">
+                    <h1>Bonjour, Jean 👋</h1>
+                    <p>Suivez votre progression et maintenez votre discipline</p>
+                </div>
+
+                <div class="header-right">
+                    <div class="streak-display">
+                        <span class="fire">🔥</span>
+                        <div class="streak-display-content">
+                            <h3>Streak actuel</h3>
+                            <p>47 jours</p>
+                        </div>
+                    </div>
+                    <button class="btn-create-vault">+ Créer un coffre</button>
+                </div>
+            </div>
+
+            <!-- METRICS -->
+            <div class="metrics-grid">
+                <div class="metric-card">
+                    <div class="metric-label">💰 Total épargné</div>
+                    <div class="metric-value">3 845€</div>
+                    <div class="metric-detail">+512€ ce mois</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-label">🔒 Coffres actifs</div>
+                    <div class="metric-value">3</div>
+                    <div class="metric-detail">1 en danger</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-label">🏆 Meilleur streak</div>
+                    <div class="metric-value">47 jours</div>
+                    <div class="metric-detail">Continuez le bon travail !</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-label">⏰ Prochain déblocage</div>
+                    <div class="metric-value">8 jours</div>
+                    <div class="metric-detail">Coffre "Vacances"</div>
+                </div>
+            </div>
+
+            <!-- ALERT PENALTY -->
+            <div class="penalty-alert">
+                <div class="penalty-content">
+                    <div class="penalty-icon">⚠️</div>
+                    <div class="penalty-text">
+                        <h3>Rupture potentielle détectée</h3>
+                        <p>Vous êtes sur le point de vous retirer du coffre "Urgences" avant la date limite. Une pénalité de 3,99€ s'appliquera.</p>
+                    </div>
+                </div>
+                <button class="btn-cancel">Annuler la rupture</button>
+            </div>
+
+            <!-- MES COFFRES -->
+            <h2 class="section-title">Mes Coffres</h2>
+            <div class="vaults-grid">
+                <!-- Vault 1 -->
+                <div class="vault-card">
+                    <div class="vault-header">
+                        <div class="vault-title">
+                            <span class="vault-icon">✈️</span>
+                            <span>Vacances</span>
+                        </div>
+                        <span class="vault-status status-locked">🔒 Verrouillé</span>
+                    </div>
+                    <div class="vault-amount">
+                        <div class="amount-label">Montant actuel</div>
+                        <div class="amount-current">
+                            <span>1 200€</span>
+                            <span style="font-size: 14px; font-weight: 400; color: #A8C5B0;">/ 2 000€</span>
+                        </div>
+                        <div class="amount-goal">Objectif: 2 000€</div>
+                    </div>
+                    <div class="progress-container">
+                        <div class="progress-bar">
+                            <div class="progress-fill" style="width: 60%"></div>
+                        </div>
+                        <div class="progress-label">
+                            <span>60% du chemin</span>
+                            <span>8 jours • 25/03/2026</span>
+                        </div>
+                    </div>
+                    <div class="vault-date">
+                        <span>📅 Déblocage le 25 mars 2026</span>
+                    </div>
+                    <button class="btn-add-funds">Ajouter des fonds</button>
+                </div>
+
+                <!-- Vault 2 -->
+                <div class="vault-card">
+                    <div class="vault-header">
+                        <div class="vault-title">
+                            <span class="vault-icon">🎂</span>
+                            <span>Anniversaire</span>
+                        </div>
+                        <span class="vault-status status-locked">🔒 Verrouillé</span>
+                    </div>
+                    <div class="vault-amount">
+                        <div class="amount-label">Montant actuel</div>
+                        <div class="amount-current">
+                            <span>645€</span>
+                            <span style="font-size: 14px; font-weight: 400; color: #A8C5B0;">/ 800€</span>
+                        </div>
+                        <div class="amount-goal">Objectif: 800€</div>
+                    </div>
+                    <div class="progress-container">
+                        <div class="progress-bar">
+                            <div class="progress-fill" style="width: 81%"></div>
+                        </div>
+                        <div class="progress-label">
+                            <span>81% du chemin</span>
+                            <span>42 jours • 21/04/2026</span>
+                        </div>
+                    </div>
+                    <div class="vault-date">
+                        <span>📅 Déblocage le 21 avril 2026</span>
+                    </div>
+                    <button class="btn-add-funds">Ajouter des fonds</button>
+                </div>
+
+                <!-- Vault 3 -->
+                <div class="vault-card">
+                    <div class="vault-header">
+                        <div class="vault-title">
+                            <span class="vault-icon">🆘</span>
+                            <span>Urgences</span>
+                        </div>
+                        <span class="vault-status status-locked" style="background: rgba(231, 76, 60, 0.2); color: #E74C3C;">⚠️ En danger</span>
+                    </div>
+                    <div class="vault-amount">
+                        <div class="amount-label">Montant actuel</div>
+                        <div class="amount-current">
+                            <span>1 000€</span>
+                            <span style="font-size: 14px; font-weight: 400; color: #A8C5B0;">/ 1 500€</span>
+                        </div>
+                        <div class="amount-goal">Objectif: 1 500€</div>
+                    </div>
+                    <div class="progress-container">
+                        <div class="progress-bar">
+                            <div class="progress-fill" style="width: 67%"></div>
+                        </div>
+                        <div class="progress-label">
+                            <span>67% du chemin</span>
+                            <span>3 jours • 13/03/2026</span>
+                        </div>
+                    </div>
+                    <div class="vault-date">
+                        <span>📅 Déblocage le 13 mars 2026</span>
+                    </div>
+                    <button class="btn-add-funds">Ajouter des fonds</button>
+                </div>
+            </div>
+
+            <!-- CHARTS -->
+            <h2 class="section-title">Progression & Statistiques</h2>
+            <div class="charts-grid">
+                <div class="chart-card">
+                    <h3 class="chart-title">Évolution de l'épargne totale (6 mois)</h3>
+                    <div class="chart-container">
+                        <canvas id="savingsChart"></canvas>
+                    </div>
+                </div>
+                <div class="chart-card">
+                    <h3 class="chart-title">Répartition par coffre</h3>
+                    <div class="chart-container">
+                        <canvas id="vaultsChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- REMINDERS & MOTIVATION -->
+            <h2 class="section-title">Rappels & Motivation</h2>
+            <div class="reminders-grid">
+                <div class="reminder-card">
+                    <h3>📬 Prochain rappel programmé</h3>
+                    <div class="next-reminder">
+                        <strong>Demain à 19h00</strong>
+                        Rappel pour votre coffre "Vacances"<br>
+                        Plus que 8 jours avant déblocage ! 🎉
+                    </div>
+                </div>
+                <div class="reminder-card">
+                    <h3>💪 Citation motivante du jour</h3>
+                    <div class="motivation-quote">
+                        "La discipline est le pont entre les objectifs et la réussite. Chaque effort compte."
+                    </div>
+                    <div class="motivation-author">— Jean Dubois</div>
+                </div>
+            </div>
+
+            <!-- TRANSACTIONS -->
+            <h2 class="section-title">Historique des transactions</h2>
+            <div class="transactions-card">
+                <div class="transactions-filter">
+                    <button class="filter-btn active" onclick="filterTransaction('all', this)">Tous</button>
+                    <button class="filter-btn" onclick="filterTransaction('deposit', this)">Versements</button>
+                    <button class="filter-btn" onclick="filterTransaction('penalty', this)">Pénalités</button>
+                    <button class="filter-btn" onclick="filterTransaction('unlock', this)">Déblocages</button>
+                </div>
+
+                <ul class="transactions-list">
+                    <li class="transaction-item" data-type="deposit">
+                        <div class="transaction-info">
+                            <div class="transaction-name">Versement Vacances</div>
+                            <div class="transaction-date">10 mars 2026 • 14:32</div>
+                        </div>
+                        <div class="transaction-amount amount-deposit">+200€</div>
+                    </li>
+                    <li class="transaction-item" data-type="deposit">
+                        <div class="transaction-info">
+                            <div class="transaction-name">Versement Anniversaire</div>
+                            <div class="transaction-date">8 mars 2026 • 09:15</div>
+                        </div>
+                        <div class="transaction-amount amount-deposit">+150€</div>
+                    </li>
+                    <li class="transaction-item" data-type="penalty">
+                        <div class="transaction-info">
+                            <div class="transaction-name">Pénalité retrait anticipé - Urgences</div>
+                            <div class="transaction-date">5 mars 2026 • 16:45</div>
+                        </div>
+                        <div class="transaction-amount amount-penalty">-3,99€</div>
+                    </li>
+                    <li class="transaction-item" data-type="deposit">
+                        <div class="transaction-info">
+                            <div class="transaction-name">Versement Urgences</div>
+                            <div class="transaction-date">5 mars 2026 • 11:20</div>
+                        </div>
+                        <div class="transaction-amount amount-deposit">+250€</div>
+                    </li>
+                    <li class="transaction-item" data-type="unlock">
+                        <div class="transaction-info">
+                            <div class="transaction-name">Déblocage coffre Noël 2025</div>
+                            <div class="transaction-date">25 décembre 2025 • 00:00</div>
+                        </div>
+                        <div class="transaction-amount amount-unlock">+500€</div>
+                    </li>
+                    <li class="transaction-item" data-type="deposit">
+                        <div class="transaction-info">
+                            <div class="transaction-name">Versement Noël 2025</div>
+                            <div class="transaction-date">1 décembre 2025 • 10:30</div>
+                        </div>
+                        <div class="transaction-amount amount-deposit">+500€</div>
+                    </li>
+                </ul>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        // Set active nav item
+        function setActive(element) {
+            document.querySelectorAll('.nav-link').forEach(link => {
+                link.classList.remove('active');
+            });
+            element.classList.add('active');
+        }
+
+        // Filter transactions
+        function filterTransaction(type, button) {
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            button.classList.add('active');
+
+            document.querySelectorAll('.transaction-item').forEach(item => {
+                if (type === 'all') {
+                    item.style.display = 'flex';
+                } else {
+                    item.style.display = item.dataset.type === type ? 'flex' : 'none';
+                }
+            });
+        }
+
+        // Chart.js - Savings Evolution
+        const ctx1 = document.getElementById('savingsChart').getContext('2d');
+        new Chart(ctx1, {
+            type: 'line',
+            data: {
+                labels: ['Septembre', 'Octobre', 'Novembre', 'Décembre', 'Janvier', 'Février', 'Mars'],
+                datasets: [
+                    {
+                        label: 'Épargne totale',
+                        data: [520, 890, 1240, 1820, 2340, 2950, 3845],
+                        borderColor: '#F5C842',
+                        backgroundColor: 'rgba(245, 200, 66, 0.1)',
+                        borderWidth: 3,
+                        fill: true,
+                        tension: 0.4,
+                        pointBackgroundColor: '#F5C842',
+                        pointBorderColor: '#0D1F17',
+                        pointBorderWidth: 2,
+                        pointRadius: 5,
+                        pointHoverRadius: 7,
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        display: false
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        grid: {
+                            color: 'rgba(76, 175, 125, 0.1)',
+                            drawBorder: false
+                        },
+                        ticks: {
+                            color: '#A8C5B0',
+                            font: {
+                                size: 12
+                            },
+                            callback: function(value) {
+                                return value + '€';
+                            }
+                        }
+                    },
+                    x: {
+                        grid: {
+                            display: false,
+                            drawBorder: false
+                        },
+                        ticks: {
+                            color: '#A8C5B0',
+                            font: {
+                                size: 12
+                            }
+                        }
+                    }
+                }
+            }
+        });
+
+        // Chart.js - Vaults Distribution (Pie)
+        const ctx2 = document.getElementById('vaultsChart').getContext('2d');
+        new Chart(ctx2, {
+            type: 'doughnut',
+            data: {
+                labels: ['Vacances', 'Anniversaire', 'Urgences'],
+                datasets: [
+                    {
+                        data: [1200, 645, 1000],
+                        backgroundColor: [
+                            '#F5C842',
+                            '#4CAF7D',
+                            '#2E7D52'
+                        ],
+                        borderColor: '#0D1F17',
+                        borderWidth: 2
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: {
+                            color: '#A8C5B0',
+                            font: {
+                                size: 12
+                            },
+                            padding: 16,
+                            boxWidth: 12
+                        }
+                    },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                return context.label + ': ' + context.parsed + '€';
+                            }
+                        }
+                    }
+                }
+            }
+        });
+    </script>
+</body>
+</html>
