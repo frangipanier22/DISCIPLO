@@ -5,6 +5,7 @@ import { pageCache } from '@/lib/page-cache';
 const CACHE_KEY = '/api/vaults';
 import { Elements, CardElement, useStripe, useElements } from '@stripe/react-stripe-js';
 import { getStripe } from '@/lib/stripe-client';
+import { useI18n } from '@/providers/I18nProvider';
 
 interface SavedCard {
   id: string;
@@ -38,7 +39,6 @@ interface WithdrawRequest {
   requester: { id: string; name: string | null; email: string };
 }
 
-const fmt = (cents: number) => (cents / 100).toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' });
 
 function VaultCard({
   vault, isShared, isOwner, isPremium, selfBlocked, partnerBlocked, onDeposit, onWithdraw, onInvite, onLeave, onPenaltySettings, pendingRequests,
@@ -49,29 +49,19 @@ function VaultCard({
   onInvite?: (v: Vault) => void; onLeave?: (v: Vault) => void;
   onPenaltySettings?: (v: Vault) => void; pendingRequests?: number;
 }) {
+  const { t, formatCurrency: fmt } = useI18n();
   const pct = vault.goalAmount > 0 ? Math.min(100, Math.round((vault.balanceInCents / vault.goalAmount) * 100)) : 0;
   const done = vault.balanceInCents >= vault.goalAmount && vault.goalAmount > 0;
   const partner = isOwner ? vault.partner : vault.user;
   const pendingInvite = vault.invitations?.[0];
   const isDuo = isShared || !!vault.partner || !!pendingInvite;
 
-  const accentBorder = isDuo
-    ? 'border border-purple-100 dark:border-purple-900/40 border-l-[3px] border-l-purple-400 dark:border-l-purple-500'
-    : 'border border-yellow-100 dark:border-yellow-900/30 border-l-[3px] border-l-yellow-400 dark:border-l-yellow-500';
-
-  const accentBg = isDuo
-    ? 'bg-white dark:bg-gray-800 hover:bg-purple-50/30 dark:hover:bg-purple-950/20'
-    : 'bg-white dark:bg-gray-800 hover:bg-yellow-50/40 dark:hover:bg-yellow-950/10';
-
   return (
-    <div className={`${accentBorder} ${accentBg} rounded-2xl p-4 md:p-5 transition-all duration-200 hover:shadow-md relative overflow-hidden group`}>
-
-      {/* Bande couleur subtile en haut */}
-      <div className={`absolute top-0 left-0 right-0 h-0.5 ${isDuo ? 'bg-gradient-to-r from-purple-300/60 via-purple-400/40 to-transparent dark:from-purple-600/40' : 'bg-gradient-to-r from-yellow-300/60 via-yellow-400/40 to-transparent dark:from-yellow-500/40'}`} />
+    <div className="bg-[#111827] border border-white/5 rounded-2xl p-4 md:p-5 transition-all duration-200 hover:border-white/10 relative overflow-hidden group">
 
       {/* Badge notifications retrait en attente */}
       {isDuo && pendingRequests !== undefined && pendingRequests > 0 && (
-        <div className="absolute top-2 right-2 z-10 w-5 h-5 bg-red-500 text-white text-[10px] font-black rounded-full flex items-center justify-center shadow-md">
+        <div className="absolute top-2 right-2 z-10 w-5 h-5 bg-red-500/90 text-white text-[10px] font-medium rounded-full flex items-center justify-center">
           {pendingRequests > 9 ? '9+' : pendingRequests}
         </div>
       )}
@@ -80,7 +70,7 @@ function VaultCard({
       {isPremium && isOwner && onPenaltySettings && (
         <button
           onClick={() => onPenaltySettings(vault)}
-          className="absolute top-3 left-3 z-10 w-7 h-7 rounded-lg bg-white/70 dark:bg-gray-700/60 border border-gray-200/60 dark:border-gray-600/40 text-gray-400 dark:text-gray-500 hover:text-gray-600 dark:hover:text-gray-300 hover:bg-white dark:hover:bg-gray-700 transition-all opacity-0 group-hover:opacity-100 flex items-center justify-center"
+          className="absolute top-3 left-3 z-10 w-7 h-7 rounded-lg bg-white/5 border border-white/10 text-white/30 hover:text-white/60 hover:bg-white/10 transition-all opacity-0 group-hover:opacity-100 flex items-center justify-center"
           title="Réglages pénalité"
         >
           <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -90,28 +80,15 @@ function VaultCard({
         </button>
       )}
 
-      {/* Cadenas central translucide */}
-      <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-        {done ? (
-          <svg className="w-36 h-36 text-green-500 opacity-30" fill="currentColor" viewBox="0 0 24 24">
-            <path d="M18 10h-1V7c0-2.76-2.24-5-5-5S7 4.24 7 7h2c0-1.66 1.34-3 3-3s3 1.34 3 3v3H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V12c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm0 0z" />
-          </svg>
-        ) : (
-          <svg className="w-36 h-36 text-red-500 opacity-30" fill="currentColor" viewBox="0 0 24 24">
-            <path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zM9 8V6c0-1.66 1.34-3 3-3s3 1.34 3 3v2H9z" />
-          </svg>
-        )}
-      </div>
-
       {/* Overlay cadenas NOIR — seulement si MON abonnement est inactif (coffre bloqué pour moi) */}
       {selfBlocked && (
         <div className="absolute inset-0 bg-black/75 z-20 rounded-2xl flex flex-col items-center justify-center gap-2">
           <svg className="w-16 h-16 text-white" fill="currentColor" viewBox="0 0 24 24">
             <path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zM9 8V6c0-1.66 1.34-3 3-3s3 1.34 3 3v2H9z" />
           </svg>
-          <p className="text-white font-black text-sm">Coffre bloqué</p>
+          <p className="text-white font-semibold text-sm">Coffre bloqué</p>
           <p className="text-white/70 text-xs text-center px-4">Votre abonnement est inactif</p>
-          <a href="/dashboard/abonnement" className="mt-1 px-4 py-1.5 bg-white text-black font-black text-xs rounded-lg hover:bg-gray-100 transition">Se réabonner</a>
+          <a href="/dashboard/abonnement" className="mt-1 px-4 py-1.5 bg-white text-black font-semibold text-xs rounded-lg hover:bg-gray-100 transition">Se réabonner</a>
         </div>
       )}
 
@@ -119,38 +96,38 @@ function VaultCard({
       <div className="flex items-start justify-between mb-3">
         <div className="flex items-center gap-2 min-w-0">
           {/* Icône type */}
-          <div className={`w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 ${isDuo ? 'bg-purple-100 dark:bg-purple-900/30' : 'bg-yellow-100 dark:bg-yellow-900/30'}`}>
+          <div className={`w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 ${isDuo ? 'bg-sky-500/10' : 'bg-emerald-500/10'}`}>
             {isDuo ? (
-              <svg className="w-4 h-4 text-purple-500 dark:text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <svg className="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
               </svg>
             ) : (
-              <svg className="w-4 h-4 text-yellow-500 dark:text-yellow-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <svg className="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
               </svg>
             )}
           </div>
           <div className="min-w-0">
-            <p className={`text-[10px] font-black uppercase tracking-widest mb-0.5 ${isDuo ? 'text-purple-400 dark:text-purple-500' : 'text-yellow-500 dark:text-yellow-600'}`}>
+            <p className={`text-[10px] font-medium uppercase tracking-widest mb-0.5 ${isDuo ? 'text-sky-400/70' : 'text-emerald-400/70'}`}>
               {isDuo ? 'Duo' : 'Solo'}
             </p>
-            <h3 className="text-base font-black text-gray-900 dark:text-white leading-tight truncate">{vault.name}</h3>
+            <h3 className="text-base font-semibold text-white leading-tight truncate">{vault.name}</h3>
           </div>
         </div>
 
         {/* Badge statut */}
-        <span className={`flex-shrink-0 text-[10px] font-black px-2 py-0.5 rounded-full ml-2 ${done ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-400' : 'bg-gray-100 text-gray-500 dark:bg-gray-700 dark:text-gray-400'}`}>
-          {done ? '✓ Complété' : 'En cours'}
+        <span className={`flex-shrink-0 text-[10px] font-medium px-2 py-0.5 rounded-full ml-2 ${done ? 'bg-emerald-500/10 text-emerald-400' : 'bg-white/5 text-white/30'}`}>
+          {done ? t('✓ Complété') : t('En cours')}
         </span>
       </div>
 
       {/* Partenaire / infos */}
       {partner && (
-        <p className={`text-xs mb-2 font-medium flex items-center gap-1 flex-wrap ${isDuo ? 'text-purple-500 dark:text-purple-400' : 'text-gray-500'}`}>
+        <p className="text-xs mb-2 font-medium flex items-center gap-1 flex-wrap text-white/40">
           <svg className="w-3 h-3 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20"><path d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z"/></svg>
           {isOwner ? 'Avec' : 'De'} {partner.name || partner.email}
           {partnerBlocked && !selfBlocked && (
-            <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 bg-gray-800 text-white text-[10px] font-black rounded-md ml-1">
+            <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 bg-white/10 text-white/50 text-[10px] font-medium rounded-md ml-1">
               <svg className="w-2.5 h-2.5" fill="currentColor" viewBox="0 0 24 24"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zM9 8V6c0-1.66 1.34-3 3-3s3 1.34 3 3v2H9z"/></svg>
               bloqué
             </span>
@@ -159,14 +136,14 @@ function VaultCard({
       )}
 
       {isOwner && pendingInvite && !vault.partner && (
-        <p className="text-xs text-amber-600 dark:text-amber-400 mb-2 font-medium flex items-center gap-1.5 bg-amber-50 dark:bg-amber-900/20 px-2.5 py-1.5 rounded-lg">
+        <p className="text-xs text-amber-400 mb-2 font-medium flex items-center gap-1.5 bg-amber-500/10 px-2.5 py-1.5 rounded-lg">
           <span className="w-1.5 h-1.5 bg-amber-400 rounded-full animate-pulse flex-shrink-0" />
           Invitation en attente — {pendingInvite.invitedEmail}
         </p>
       )}
 
       {vault.lockType === 'date' && vault.lockUntilDate && (
-        <p className="text-[11px] text-gray-400 dark:text-gray-500 mb-2.5 flex items-center gap-1">
+        <p className="text-[11px] text-white/30 mb-2.5 flex items-center gap-1">
           <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
           Déverrouillage le {new Date(vault.lockUntilDate).toLocaleDateString('fr-FR')}
         </p>
@@ -175,45 +152,45 @@ function VaultCard({
       {/* Montants */}
       <div className="flex items-end justify-between mb-2">
         <div>
-          <p className="text-[10px] text-gray-400 uppercase font-bold tracking-wide">Épargné</p>
-          <p className="text-xl font-black text-gray-900 dark:text-white">{fmt(vault.balanceInCents)}</p>
+          <p className="text-[10px] text-white/30 uppercase font-medium tracking-wide">{t('Épargné')}</p>
+          <p className="text-xl font-semibold text-white">{fmt(vault.balanceInCents)}</p>
         </div>
         <div className="text-right">
-          <p className="text-[10px] text-gray-400 uppercase font-bold tracking-wide">Objectif</p>
-          <p className="text-sm font-black text-gray-500 dark:text-gray-400">{fmt(vault.goalAmount)}</p>
+          <p className="text-[10px] text-white/30 uppercase font-medium tracking-wide">{t('Objectif')}</p>
+          <p className="text-sm font-medium text-white/40">{fmt(vault.goalAmount)}</p>
         </div>
       </div>
 
       {/* Barre progression */}
       <div className="mb-4">
-        <div className="w-full bg-gray-100 dark:bg-gray-700/60 rounded-full h-2 overflow-hidden">
+        <div className="w-full bg-white/5 rounded-full h-1.5 overflow-hidden">
           <div
-            className={`h-full rounded-full transition-all duration-500 ${done ? 'bg-gradient-to-r from-emerald-400 to-emerald-500' : isDuo ? 'bg-gradient-to-r from-purple-400 to-purple-500' : 'bg-gradient-to-r from-yellow-400 to-amber-400'}`}
+            className={`h-full rounded-full transition-all duration-500 ${isDuo ? 'bg-sky-500' : 'bg-emerald-500'}`}
             style={{ width: `${pct}%` }}
           />
         </div>
-        <p className={`text-[10px] font-black mt-1 text-right ${isDuo ? 'text-purple-500 dark:text-purple-400' : 'text-yellow-600 dark:text-yellow-500'}`}>{pct}%</p>
+        <p className={`text-[10px] font-medium mt-1 text-right ${isDuo ? 'text-sky-400/70' : 'text-emerald-400/70'}`}>{pct}%</p>
       </div>
 
       {/* Actions */}
       <div className="flex gap-2">
         <button onClick={() => onDeposit(vault)}
-          className={`flex-1 py-2 rounded-xl font-black text-xs transition-all ${isDuo ? 'bg-purple-500 hover:bg-purple-600 text-white' : 'bg-yellow-400 hover:bg-yellow-500 text-black'}`}>
+          className="flex-1 py-2 rounded-xl font-semibold text-xs bg-emerald-600 hover:bg-emerald-700 text-white transition-all">
           + Dépôt
         </button>
         <button onClick={() => onWithdraw(vault)}
-          className="flex-1 py-2 rounded-xl font-black text-xs border border-gray-200 dark:border-gray-600 text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-700 transition-all">
+          className="flex-1 py-2 rounded-xl font-medium text-xs border border-white/10 text-white/50 hover:bg-white/5 transition-all">
           Retrait
         </button>
         {isOwner && isPremium && !vault.partner && onInvite && (
           <button onClick={() => onInvite(vault)}
-            className="py-2 px-3 rounded-xl border border-purple-200 dark:border-purple-800 text-purple-500 dark:text-purple-400 font-black text-xs hover:bg-purple-50 dark:hover:bg-purple-900/20 transition-all">
+            className="py-2 px-3 rounded-xl border border-white/10 text-white/40 hover:bg-white/5 text-xs transition-all">
             <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"/></svg>
           </button>
         )}
         {(isShared || (isOwner && vault.partner)) && onLeave && (
           <button onClick={() => onLeave(vault)}
-            className="py-2 px-3 rounded-xl border border-red-200 dark:border-red-900 text-red-400 font-bold text-xs hover:bg-red-50 dark:hover:bg-red-950/30 transition-all">
+            className="py-2 px-3 rounded-xl border border-red-500/20 text-red-400/60 hover:bg-red-500/5 text-xs transition-all">
             <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
           </button>
         )}
@@ -233,6 +210,7 @@ function DepositModalInner({
   onClose: () => void;
   onSuccess: () => void;
 }) {
+  const { formatCurrency: fmt } = useI18n();
   const stripe = useStripe();
   const elements = useElements();
   const [amount, setAmount] = useState('');
@@ -310,15 +288,15 @@ function DepositModalInner({
   if (success) {
     return (
       <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-        <div className="bg-white dark:bg-gray-800 rounded-3xl shadow-2xl w-full max-w-sm p-10 text-center">
-          <div className="w-20 h-20 bg-gradient-to-br from-emerald-400 to-emerald-600 rounded-full flex items-center justify-center mx-auto mb-5 shadow-lg shadow-emerald-200">
-            <svg className="w-10 h-10 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <div className="bg-[#111827] border border-white/5 rounded-3xl shadow-2xl w-full max-w-sm p-10 text-center">
+          <div className="w-20 h-20 bg-emerald-500/20 rounded-full flex items-center justify-center mx-auto mb-5">
+            <svg className="w-10 h-10 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
             </svg>
           </div>
-          <h3 className="text-2xl font-black text-gray-900 dark:text-white mb-1">Dépôt réussi !</h3>
-          <p className="text-3xl font-black text-emerald-600 mt-2">{amount}€</p>
-          <p className="text-gray-500 mt-1 text-sm">ajoutés dans <strong>{vault.name}</strong></p>
+          <h3 className="text-2xl font-semibold text-white mb-1">Dépôt réussi !</h3>
+          <p className="text-3xl font-semibold text-emerald-400 mt-2">{amount}€</p>
+          <p className="text-white/40 mt-1 text-sm">ajoutés dans <strong className="text-white/60">{vault.name}</strong></p>
         </div>
       </div>
     );
@@ -326,34 +304,34 @@ function DepositModalInner({
 
   return (
     <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-0 sm:p-4" onClick={() => { if (!loading) onClose(); }}>
-      <div className="bg-white dark:bg-gray-900 rounded-t-3xl sm:rounded-3xl shadow-2xl w-full max-w-md overflow-y-auto max-h-[92vh]" onClick={e => e.stopPropagation()}>
+      <div className="bg-[#0F172A] border border-white/5 rounded-t-3xl sm:rounded-3xl shadow-2xl w-full max-w-md overflow-y-auto max-h-[92vh]" onClick={e => e.stopPropagation()}>
 
         {/* Header */}
-        <div className="bg-gradient-to-r from-emerald-600 to-emerald-500 px-6 pt-6 pb-5">
+        <div className="bg-[#111827] border-b border-white/5 px-6 pt-6 pb-5">
           <div className="flex items-start justify-between mb-4">
             <div>
-              <p className="text-emerald-100 text-xs font-bold uppercase tracking-widest mb-0.5">Dépôt dans</p>
-              <h3 className="text-xl font-black text-white">{vault.name}</h3>
+              <p className="text-white/40 text-xs font-medium uppercase tracking-widest mb-0.5">Dépôt dans</p>
+              <h3 className="text-xl font-semibold text-white">{vault.name}</h3>
             </div>
-            <button onClick={onClose} disabled={loading} className="w-8 h-8 flex items-center justify-center rounded-full bg-white/20 text-white hover:bg-white/30 transition">
+            <button onClick={onClose} disabled={loading} className="w-8 h-8 flex items-center justify-center rounded-full bg-white/5 text-white/50 hover:bg-white/10 transition">
               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M6 18L18 6M6 6l12 12" /></svg>
             </button>
           </div>
 
           {/* Barre de progression */}
           <div className="space-y-1">
-            <div className="flex justify-between text-xs text-emerald-100 font-semibold">
-              <span>{fmt(vault.balanceInCents)}{amtNum > 0 && <span className="text-yellow-300"> + {amtNum}€</span>}</span>
+            <div className="flex justify-between text-xs text-white/60 font-medium">
+              <span>{fmt(vault.balanceInCents)}{amtNum > 0 && <span className="text-emerald-400"> + {amtNum}€</span>}</span>
               <span>Objectif : {fmt(vault.goalAmount)}</span>
             </div>
-            <div className="w-full bg-white/20 rounded-full h-2.5 overflow-hidden">
-              <div className="h-full rounded-full bg-white/40 transition-all" style={{ width: `${pct}%` }} />
+            <div className="w-full bg-white/10 rounded-full h-1.5 overflow-hidden">
+              <div className="h-full rounded-full bg-emerald-500 transition-all" style={{ width: `${pct}%` }} />
               {amtNum > 0 && newPct > pct && (
-                <div className="h-full rounded-full bg-yellow-300 -mt-2.5 transition-all" style={{ width: `${newPct}%` }} />
+                <div className="h-full rounded-full bg-emerald-300 -mt-1.5 transition-all" style={{ width: `${newPct}%` }} />
               )}
             </div>
-            <div className="flex justify-between text-xs text-emerald-100">
-              <span>{pct}% atteint{amtNum > 0 && newPct > pct && <span className="text-yellow-300"> → {newPct}%</span>}</span>
+            <div className="flex justify-between text-xs text-white/40">
+              <span>{pct}% atteint{amtNum > 0 && newPct > pct && <span className="text-emerald-400"> → {newPct}%</span>}</span>
             </div>
           </div>
         </div>
@@ -472,7 +450,7 @@ function DepositModalInner({
           )}
 
           <button onClick={handlePay} disabled={loading || !stripe || amtNum <= 0}
-            className="w-full py-4 bg-gradient-to-r from-emerald-500 to-emerald-600 text-white font-black text-base rounded-2xl disabled:opacity-40 flex items-center justify-center gap-2 hover:shadow-lg hover:shadow-emerald-200 dark:hover:shadow-emerald-900/30 transition-all">
+            className="w-full py-4 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-base rounded-2xl disabled:opacity-40 flex items-center justify-center gap-2 transition-all">
             {loading ? (
               <><span className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" /> Paiement en cours...</>
             ) : (
@@ -492,6 +470,7 @@ function WithdrawModalInner({
   vault: Vault; savedCards: SavedCard[];
   onClose: () => void; onSuccess: () => void;
 }) {
+  const { formatCurrency: fmt } = useI18n();
   const stripe = useStripe();
   const elements = useElements();
   const [step, setStep] = useState<'form' | 'penalty' | 'awaiting'>('form');
@@ -598,13 +577,21 @@ function WithdrawModalInner({
   if (success) {
     return (
       <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-        <div className="bg-white dark:bg-gray-800 rounded-3xl shadow-2xl w-full max-w-sm p-10 text-center">
-          <div className="w-20 h-20 bg-emerald-100 dark:bg-emerald-900/40 rounded-full flex items-center justify-center mx-auto mb-5">
-            <svg className="w-10 h-10 text-emerald-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" /></svg>
+        <div className="bg-[#111827] border border-white/5 rounded-3xl shadow-2xl w-full max-w-sm p-10 text-center">
+          <div className="w-20 h-20 bg-emerald-500/20 rounded-full flex items-center justify-center mx-auto mb-5">
+            <svg className="w-10 h-10 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" /></svg>
           </div>
-          <h3 className="text-2xl font-black text-gray-900 dark:text-white mb-1">Retrait effectué !</h3>
-          <p className="text-3xl font-black text-red-500 mt-2">{amount}€</p>
-          <p className="text-gray-500 mt-1 text-sm">retiré de <strong>{vault.name}</strong></p>
+          <h3 className="text-2xl font-semibold text-white mb-1">Retrait effectué !</h3>
+          <p className="text-3xl font-semibold text-red-400 mt-2">{amount}€</p>
+          <p className="text-white/40 mt-1 text-sm">retiré de <strong className="text-white/60">{vault.name}</strong></p>
+          <div className="mt-5 flex items-start gap-2.5 rounded-xl px-3.5 py-3 text-left" style={{ background: 'rgba(251,191,36,0.08)', border: '1px solid rgba(251,191,36,0.25)' }}>
+            <svg className="w-4 h-4 text-amber-400 flex-shrink-0 mt-0.5" fill="currentColor" viewBox="0 0 20 20">
+              <path fillRule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clipRule="evenodd"/>
+            </svg>
+            <p className="text-xs text-amber-700 dark:text-amber-400 leading-relaxed">
+              Le remboursement sera crédité sur votre carte bancaire sous <strong>5 à 10 jours ouvrés</strong>, conformément aux délais des réseaux bancaires.
+            </p>
+          </div>
         </div>
       </div>
     );
@@ -613,15 +600,15 @@ function WithdrawModalInner({
   if (step === 'awaiting') {
     return (
       <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-        <div className="bg-white dark:bg-gray-800 rounded-3xl shadow-2xl w-full max-w-sm p-10 text-center">
-          <div className="w-20 h-20 bg-orange-100 dark:bg-orange-900/40 rounded-full flex items-center justify-center mx-auto mb-5">
-            <svg className="w-10 h-10 text-orange-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+        <div className="bg-[#111827] border border-white/5 rounded-3xl shadow-2xl w-full max-w-sm p-10 text-center">
+          <div className="w-20 h-20 bg-amber-500/10 rounded-full flex items-center justify-center mx-auto mb-5">
+            <svg className="w-10 h-10 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
           </div>
-          <h3 className="text-2xl font-black text-gray-900 dark:text-white mb-2">Demande envoyée</h3>
-          <p className="text-gray-500 text-sm mb-1">Votre partenaire doit approuver le retrait de</p>
-          <p className="text-3xl font-black text-orange-500">{amount}€</p>
-          <p className="text-gray-400 text-xs mt-3">Un email lui a été envoyé. La demande expire dans <strong>48h</strong>.</p>
-          <button onClick={onClose} className="mt-6 w-full py-3 border-2 border-gray-200 dark:border-gray-700 font-black rounded-xl text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 transition">
+          <h3 className="text-2xl font-semibold text-white mb-2">Demande envoyée</h3>
+          <p className="text-white/40 text-sm mb-1">Votre partenaire doit approuver le retrait de</p>
+          <p className="text-3xl font-semibold text-amber-400">{amount}€</p>
+          <p className="text-white/30 text-xs mt-3">Un email lui a été envoyé. La demande expire dans <strong className="text-white/50">48h</strong>.</p>
+          <button onClick={onClose} className="mt-6 w-full py-3 border border-white/10 font-medium rounded-xl text-white/50 hover:bg-white/5 transition">
             Fermer
           </button>
         </div>
@@ -631,20 +618,20 @@ function WithdrawModalInner({
 
   return (
     <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-0 sm:p-4" onClick={() => { if (!loading) onClose(); }}>
-      <div className="bg-white dark:bg-gray-900 rounded-t-3xl sm:rounded-3xl shadow-2xl w-full max-w-md overflow-y-auto max-h-[92vh]" onClick={e => e.stopPropagation()}>
+      <div className="bg-[#0F172A] border border-white/5 rounded-t-3xl sm:rounded-3xl shadow-2xl w-full max-w-md overflow-y-auto max-h-[92vh]" onClick={e => e.stopPropagation()}>
 
         {/* Header */}
-        <div className={`px-6 pt-6 pb-5 ${step === 'penalty' ? 'bg-gradient-to-r from-red-600 to-red-500' : 'bg-gradient-to-r from-gray-700 to-gray-600'}`}>
+        <div className="bg-[#111827] border-b border-white/5 px-6 pt-6 pb-5">
           <div className="flex items-start justify-between mb-1">
             <div>
-              <p className="text-white/70 text-xs font-bold uppercase tracking-widest mb-0.5">{step === 'penalty' ? 'Pénalité requise' : 'Retrait de'}</p>
-              <h3 className="text-xl font-black text-white">{vault.name}</h3>
+              <p className="text-white/40 text-xs font-medium uppercase tracking-widest mb-0.5">{step === 'penalty' ? 'Pénalité requise' : 'Retrait de'}</p>
+              <h3 className="text-xl font-semibold text-white">{vault.name}</h3>
             </div>
-            <button onClick={onClose} disabled={loading} className="w-8 h-8 flex items-center justify-center rounded-full bg-white/20 text-white hover:bg-white/30 transition">
+            <button onClick={onClose} disabled={loading} className="w-8 h-8 flex items-center justify-center rounded-full bg-white/5 text-white/50 hover:bg-white/10 transition">
               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M6 18L18 6M6 6l12 12" /></svg>
             </button>
           </div>
-          <p className="text-white/60 text-xs mt-1">Disponible : {fmt(vault.balanceInCents)}</p>
+          <p className="text-white/40 text-xs mt-1">Disponible : {fmt(vault.balanceInCents)}</p>
         </div>
 
         <div className="p-6 space-y-5">
@@ -685,7 +672,7 @@ function WithdrawModalInner({
               </div>
               {error && <div className="p-3 bg-red-50 dark:bg-red-900/20 border border-red-200 rounded-xl text-sm font-bold text-red-600 dark:text-red-400">{error}</div>}
               <button onClick={handleCheck} disabled={!amount || parseFloat(amount) <= 0 || !code || loading}
-                className="w-full py-4 bg-gradient-to-r from-red-500 to-red-400 text-white font-black text-base rounded-2xl disabled:opacity-40 flex items-center justify-center gap-2 transition-all">
+                className="w-full py-4 bg-red-600 hover:bg-red-700 text-white font-semibold text-base rounded-2xl disabled:opacity-40 flex items-center justify-center gap-2 transition-all">
                 {loading ? <><span className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" /> Vérification...</> : 'Confirmer le retrait'}
               </button>
             </>
@@ -729,7 +716,7 @@ function WithdrawModalInner({
 
               {error && <div className="p-3 bg-red-50 dark:bg-red-900/20 border border-red-200 rounded-xl text-sm font-bold text-red-600 dark:text-red-400">{error}</div>}
               <button onClick={handlePenaltyPay} disabled={loading || !stripe}
-                className="w-full py-4 bg-gradient-to-r from-red-600 to-red-500 text-white font-black text-base rounded-2xl disabled:opacity-40 flex items-center justify-center gap-2 transition-all">
+                className="w-full py-4 bg-red-600 hover:bg-red-700 text-white font-semibold text-base rounded-2xl disabled:opacity-40 flex items-center justify-center gap-2 transition-all">
                 {loading ? <><span className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" /> Paiement en cours...</> : `Payer ${penaltyAmountEur.toFixed(2)}€ et retirer`}
               </button>
               <button onClick={() => { setStep('form'); setError(''); }} className="w-full py-2 text-sm text-gray-400 hover:text-gray-600 font-semibold">
@@ -745,6 +732,7 @@ function WithdrawModalInner({
 }
 
 export default function CoffrePage() {
+  const { t, formatCurrency: fmt } = useI18n();
   const _cached = pageCache.get<{ vaults: Vault[]; sharedVaults: Vault[]; invitations: Invitation[]; userId: string }>(CACHE_KEY);
   const [vaults, setVaults] = useState<Vault[]>(_cached?.vaults ?? []);
   const [sharedVaults, setSharedVaults] = useState<Vault[]>(_cached?.sharedVaults ?? []);
@@ -998,15 +986,15 @@ export default function CoffrePage() {
 
       {/* Invitations en attente */}
       {invitations.length > 0 && (
-        <div className="bg-purple-50 dark:bg-purple-900/20 border-2 border-purple-300 dark:border-purple-700 rounded-xl p-5 space-y-3">
-          <h3 className="font-black text-purple-800 dark:text-purple-300 flex items-center gap-2">
+        <div className="bg-[#111827] border border-white/5 rounded-xl p-5 space-y-3">
+          <h3 className="font-semibold text-white flex items-center gap-2">
             Invitations en attente ({invitations.length})
           </h3>
           {invitations.map(inv => (
-            <div key={inv.id} className="flex flex-col sm:flex-row sm:items-center sm:justify-between bg-white dark:bg-gray-800 rounded-lg p-4 gap-3">
+            <div key={inv.id} className="flex flex-col sm:flex-row sm:items-center sm:justify-between bg-white/5 rounded-lg p-4 gap-3">
               <div className="min-w-0">
-                <p className="font-bold text-gray-900 dark:text-white truncate">{inv.vault.name}</p>
-                <p className="text-xs text-gray-500">Invité par <strong>{inv.vault.user.name || inv.vault.user.email}</strong> • Objectif : {fmt(inv.vault.goalAmount)}</p>
+                <p className="font-semibold text-white truncate">{inv.vault.name}</p>
+                <p className="text-xs text-white/40">Invité par <strong className="text-white/60">{inv.vault.user.name || inv.vault.user.email}</strong> • Objectif : {fmt(inv.vault.goalAmount)}</p>
               </div>
               <div className="flex gap-2 flex-shrink-0">
                 <button onClick={() => handleInvitationRespond(inv.token, 'accept')} className="px-4 py-2 bg-emerald-500 text-white font-black rounded-lg text-sm hover:bg-emerald-600 transition">
@@ -1023,29 +1011,29 @@ export default function CoffrePage() {
 
       {/* Demandes de retrait en attente d'approbation — uniquement celles du partenaire */}
       {withdrawRequests.filter(r => r.requester.id !== myUserId).length > 0 && (
-        <div className="bg-orange-50 dark:bg-orange-900/20 border-2 border-orange-300 dark:border-orange-700 rounded-xl p-5 space-y-3">
-          <h3 className="font-black text-orange-800 dark:text-orange-300 flex items-center gap-2">
-            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+        <div className="bg-[#111827] border border-white/5 rounded-xl p-5 space-y-3">
+          <h3 className="font-semibold text-white flex items-center gap-2">
+            <svg className="w-5 h-5 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
             Demandes de retrait ({withdrawRequests.filter(r => r.requester.id !== myUserId).length})
           </h3>
           {withdrawRequests.filter(r => r.requester.id !== myUserId).map(req => {
             const vault = [...vaults, ...sharedVaults].find(v => v.id === req.vaultId);
             return (
-              <div key={req.id} className="flex flex-col sm:flex-row sm:items-center sm:justify-between bg-white dark:bg-gray-800 rounded-lg p-4 gap-3">
+              <div key={req.id} className="flex flex-col sm:flex-row sm:items-center sm:justify-between bg-white/5 rounded-lg p-4 gap-3">
                 <div className="min-w-0">
-                  <p className="font-bold text-gray-900 dark:text-white truncate">
+                  <p className="font-semibold text-white truncate">
                     {vault?.name || 'Coffre'} — {(req.amountInCents / 100).toFixed(2)}€
                   </p>
-                  <p className="text-xs text-gray-500">
-                    Demandé par <strong>{req.requester.name || req.requester.email}</strong>
-                    {req.isBreakingRules && <span className="text-orange-500 ml-1">· retrait anticipé</span>}
+                  <p className="text-xs text-white/40">
+                    Demandé par <strong className="text-white/60">{req.requester.name || req.requester.email}</strong>
+                    {req.isBreakingRules && <span className="text-amber-400 ml-1">· retrait anticipé</span>}
                   </p>
                 </div>
                 <div className="flex gap-2 flex-shrink-0">
-                  <button onClick={() => handleWithdrawRespond(req, 'approve')} className="px-4 py-2 bg-emerald-500 text-white font-black rounded-lg text-sm hover:bg-emerald-600 transition">
+                  <button onClick={() => handleWithdrawRespond(req, 'approve')} className="px-4 py-2 bg-emerald-600 text-white font-semibold rounded-lg text-sm hover:bg-emerald-700 transition">
                     Approuver
                   </button>
-                  <button onClick={() => handleWithdrawRespond(req, 'reject')} className="px-4 py-2 border-2 border-gray-300 text-gray-600 dark:text-gray-400 font-bold rounded-lg text-sm hover:bg-gray-100 dark:hover:bg-gray-700 transition">
+                  <button onClick={() => handleWithdrawRespond(req, 'reject')} className="px-4 py-2 border border-white/10 text-white/50 font-medium rounded-lg text-sm hover:bg-white/5 transition">
                     Refuser
                   </button>
                 </div>
@@ -1058,14 +1046,14 @@ export default function CoffrePage() {
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl md:text-3xl font-black text-gray-900 dark:text-white">Mes Coffres</h1>
-          <p className="text-sm text-gray-500 mt-1">
+          <h1 className="text-2xl md:text-3xl font-semibold text-white">{t('Mes Coffres')}</h1>
+          <p className="text-sm text-white/40 mt-1">
             {vaults.filter(v => !v.partner && !v.invitations?.length).length} solo · {vaults.filter(v => v.partner || v.invitations?.length).length + sharedVaults.length} duo
           </p>
         </div>
         {subscriptionActive ? (
-          <button onClick={() => { setShowCreateForm(!showCreateForm); setNewVaultType(null); }} className="px-5 py-2.5 bg-gradient-to-r from-emerald-500 to-yellow-400 text-black font-black rounded-xl hover:shadow-lg transition text-sm">
-            + Nouveau coffre
+          <button onClick={() => { setShowCreateForm(!showCreateForm); setNewVaultType(null); }} className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-xl transition text-sm">
+            {t('+ Nouveau coffre')}
           </button>
         ) : (
           <a href="/dashboard/abonnement" className="px-5 py-2.5 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 font-bold rounded-xl border-2 border-dashed border-gray-300 text-sm">
@@ -1080,15 +1068,15 @@ export default function CoffrePage() {
             <p className="font-black text-gray-900 dark:text-white">Aucun abonnement actif</p>
             <p className="text-sm text-gray-600 dark:text-gray-400">Souscrivez pour créer et gérer vos coffres.</p>
           </div>
-          <a href="/dashboard/abonnement" className="px-4 py-2 bg-gradient-to-r from-emerald-500 to-yellow-400 text-black font-black rounded-lg text-sm whitespace-nowrap">Voir les offres</a>
+          <a href="/dashboard/abonnement" className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-lg text-sm whitespace-nowrap">Voir les offres</a>
         </div>
       )}
 
       {/* Création — étape 1 : choix du type */}
       {showCreateForm && !newVaultType && (
-        <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-6">
+        <div className="bg-[#111827] border border-white/5 rounded-xl p-6">
           <div className="flex items-center justify-between mb-6">
-            <h3 className="text-xl font-black text-gray-900 dark:text-white">Quel type de coffre ?</h3>
+            <h3 className="text-xl font-semibold text-white">Quel type de coffre ?</h3>
             <button onClick={() => setShowCreateForm(false)} className="text-gray-400 hover:text-gray-600">
               <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
             </button>
@@ -1098,18 +1086,18 @@ export default function CoffrePage() {
             {/* Solo — jaune */}
             <button
               onClick={() => setNewVaultType('solo')}
-              className="group relative flex flex-col items-center gap-4 p-7 rounded-2xl border-2 border-yellow-300 dark:border-yellow-600 bg-gradient-to-b from-yellow-50 to-white dark:from-yellow-900/20 dark:to-gray-800 hover:shadow-xl hover:border-yellow-400 hover:-translate-y-0.5 transition-all"
+              className="group relative flex flex-col items-center gap-4 p-7 rounded-2xl border border-white/5 bg-white/[0.02] hover:bg-white/[0.05] hover:border-emerald-500/20 hover:-translate-y-0.5 transition-all"
             >
-              <div className="w-16 h-16 bg-gradient-to-br from-yellow-400 to-yellow-500 rounded-2xl flex items-center justify-center shadow-lg shadow-yellow-200 dark:shadow-yellow-900/30">
+              <div className="w-16 h-16 bg-emerald-600/20 rounded-2xl flex items-center justify-center">
                 <svg className="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
                 </svg>
               </div>
               <div className="text-center">
-                <p className="text-lg font-black text-gray-900 dark:text-white">Coffre Solo</p>
-                <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">Épargne seul vers ton objectif. Privé et personnel.</p>
+                <p className="text-lg font-semibold text-white">Coffre Solo</p>
+                <p className="text-sm text-white/40 mt-1">Épargne seul vers ton objectif. Privé et personnel.</p>
               </div>
-              <span className="absolute bottom-3 right-3 w-7 h-7 bg-yellow-400 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition">
+              <span className="absolute bottom-3 right-3 w-7 h-7 bg-emerald-600 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition">
                 <svg className="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M9 5l7 7-7 7" /></svg>
               </span>
             </button>
@@ -1118,18 +1106,18 @@ export default function CoffrePage() {
             {isPremium ? (
               <button
                 onClick={() => setNewVaultType('duo')}
-                className="group relative flex flex-col items-center gap-4 p-7 rounded-2xl border-2 border-purple-300 dark:border-purple-600 bg-gradient-to-b from-purple-50 to-white dark:from-purple-900/20 dark:to-gray-800 hover:shadow-xl hover:border-purple-400 hover:-translate-y-0.5 transition-all"
+                className="group relative flex flex-col items-center gap-4 p-7 rounded-2xl border border-white/5 bg-white/[0.02] hover:bg-white/[0.05] hover:border-emerald-500/20 hover:-translate-y-0.5 transition-all"
               >
-                <div className="w-16 h-16 bg-gradient-to-br from-purple-500 to-purple-700 rounded-2xl flex items-center justify-center shadow-lg shadow-purple-200 dark:shadow-purple-900/30">
+                <div className="w-16 h-16 bg-emerald-600/20 rounded-2xl flex items-center justify-center">
                   <svg className="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
                   </svg>
                 </div>
                 <div className="text-center">
-                  <p className="text-lg font-black text-gray-900 dark:text-white">Coffre Duo</p>
-                  <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">Épargne à deux avec un partenaire. Objectif commun.</p>
+                  <p className="text-lg font-semibold text-white">Coffre Duo</p>
+                  <p className="text-sm text-white/40 mt-1">Épargne à deux avec un partenaire. Objectif commun.</p>
                 </div>
-                <span className="absolute bottom-3 right-3 w-7 h-7 bg-purple-500 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition">
+                <span className="absolute bottom-3 right-3 w-7 h-7 bg-emerald-600 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition">
                   <svg className="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M9 5l7 7-7 7" /></svg>
                 </span>
               </button>
@@ -1153,52 +1141,52 @@ export default function CoffrePage() {
 
       {/* Création — étape 2 : formulaire Solo */}
       {showCreateForm && newVaultType === 'solo' && (
-        <div className="bg-white dark:bg-gray-800 rounded-2xl border-2 border-yellow-300 dark:border-yellow-700 p-6">
+        <div className="bg-[#111827] border border-white/5 rounded-2xl p-6">
           <div className="flex items-center gap-3 mb-5">
             <button onClick={() => setNewVaultType(null)} className="w-8 h-8 flex items-center justify-center rounded-lg border border-gray-200 dark:border-gray-600 text-gray-400 hover:text-gray-700 transition">
               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" /></svg>
             </button>
             <div className="flex items-center gap-2">
-              <span className="w-8 h-8 bg-gradient-to-br from-yellow-400 to-yellow-500 rounded-lg flex items-center justify-center">
+              <span className="w-8 h-8 bg-emerald-600/20 rounded-lg flex items-center justify-center">
                 <svg className="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" /></svg>
               </span>
-              <h3 className="text-xl font-black text-gray-900 dark:text-white">Nouveau Coffre Solo</h3>
+              <h3 className="text-xl font-semibold text-white">Nouveau Coffre Solo</h3>
             </div>
           </div>
           <form onSubmit={handleCreate} className="space-y-4">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm font-semibold mb-1.5 text-gray-700 dark:text-gray-300">Nom *</label>
+                <label className="block text-sm font-semibold mb-1.5 text-gray-700 dark:text-gray-300">{t('Nom *')}</label>
                 <input type="text" value={newName} onChange={e => setNewName(e.target.value)} placeholder="ex: Vacances" className="w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 rounded-lg dark:bg-gray-700 dark:text-white focus:outline-none focus:border-emerald-500" required />
               </div>
               <div>
-                <label className="block text-sm font-semibold mb-1.5 text-gray-700 dark:text-gray-300">Objectif (€) *</label>
+                <label className="block text-sm font-semibold mb-1.5 text-gray-700 dark:text-gray-300">{t('Objectif (€) *')}</label>
                 <input type="number" value={newGoal} onChange={e => setNewGoal(e.target.value)} placeholder="5000" className="w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 rounded-lg dark:bg-gray-700 dark:text-white focus:outline-none focus:border-emerald-500" required />
               </div>
             </div>
             <div>
-              <label className="block text-sm font-semibold mb-1.5 text-gray-700 dark:text-gray-300">Type de verrou</label>
+              <label className="block text-sm font-semibold mb-1.5 text-gray-700 dark:text-gray-300">{t('Type de verrou')}</label>
               <select value={newLockType} onChange={e => setNewLockType(e.target.value)} className="w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 rounded-lg dark:bg-gray-700 dark:text-white focus:outline-none focus:border-emerald-500">
-                <option value="goal">Objectif atteint</option>
-                <option value="date">Date précise</option>
+                <option value="goal">{t('Objectif atteint')}</option>
+                <option value="date">{t('Date précise')}</option>
               </select>
             </div>
             {newLockType === 'date' && (
               <div>
-                <label className="block text-sm font-semibold mb-1.5 text-gray-700 dark:text-gray-300">Date de déverrouillage</label>
+                <label className="block text-sm font-semibold mb-1.5 text-gray-700 dark:text-gray-300">{t('Date de déverrouillage')}</label>
                 <input type="date" value={newLockDate} onChange={e => setNewLockDate(e.target.value)} className="w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 rounded-lg dark:bg-gray-700 dark:text-white focus:outline-none focus:border-emerald-500" required />
               </div>
             )}
             <div>
-              <label className="block text-sm font-semibold mb-1.5 text-gray-700 dark:text-gray-300">Code secret *</label>
+              <label className="block text-sm font-semibold mb-1.5 text-gray-700 dark:text-gray-300">{t('Code secret *')}</label>
               <input type="password" value={newUnlockCode} onChange={e => setNewUnlockCode(e.target.value)} placeholder="Code pour retirer" className="w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 rounded-lg dark:bg-gray-700 dark:text-white focus:outline-none focus:border-emerald-500" required />
             </div>
             <div className="flex gap-3">
-              <button type="submit" disabled={creating} className="flex-1 py-3 bg-gradient-to-r from-yellow-400 to-yellow-500 text-black font-black rounded-xl text-sm hover:shadow-lg hover:opacity-90 disabled:opacity-50 transition-all">
-                {creating ? 'Création...' : '+ Créer le coffre Solo'}
+              <button type="submit" disabled={creating} className="flex-1 py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-xl text-sm disabled:opacity-50 transition-all">
+                {creating ? t('Création...') : t('+ Créer le coffre Solo')}
               </button>
               <button type="button" onClick={() => { setShowCreateForm(false); setNewVaultType(null); }} className="flex-1 py-2.5 border-2 border-gray-300 dark:border-gray-600 font-bold rounded-lg text-gray-700 dark:text-gray-300">
-                Annuler
+                {t('Annuler')}
               </button>
             </div>
           </form>
@@ -1207,50 +1195,50 @@ export default function CoffrePage() {
 
       {/* Création — étape 2 : formulaire Duo */}
       {showCreateForm && newVaultType === 'duo' && (
-        <div className="bg-white dark:bg-gray-800 rounded-2xl border-2 border-purple-300 dark:border-purple-700 p-6">
+        <div className="bg-[#111827] border border-white/5 rounded-2xl p-6">
           <div className="flex items-center gap-3 mb-5">
             <button onClick={() => setNewVaultType(null)} className="w-8 h-8 flex items-center justify-center rounded-lg border border-gray-200 dark:border-gray-600 text-gray-400 hover:text-gray-700 transition">
               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" /></svg>
             </button>
             <div className="flex items-center gap-2">
-              <span className="w-8 h-8 bg-gradient-to-br from-purple-500 to-purple-700 rounded-lg flex items-center justify-center">
+              <span className="w-8 h-8 bg-emerald-600/20 rounded-lg flex items-center justify-center">
                 <svg className="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
               </span>
-              <h3 className="text-xl font-black text-gray-900 dark:text-white">Nouveau Coffre Duo</h3>
+              <h3 className="text-xl font-semibold text-white">Nouveau Coffre Duo</h3>
             </div>
           </div>
           <form onSubmit={handleCreate} className="space-y-4">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm font-semibold mb-1.5 text-gray-700 dark:text-gray-300">Nom *</label>
+                <label className="block text-sm font-semibold mb-1.5 text-gray-700 dark:text-gray-300">{t('Nom *')}</label>
                 <input type="text" value={newName} onChange={e => setNewName(e.target.value)} placeholder="ex: Vacances en couple" className="w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 rounded-lg dark:bg-gray-700 dark:text-white focus:outline-none focus:border-purple-500" required />
               </div>
               <div>
-                <label className="block text-sm font-semibold mb-1.5 text-gray-700 dark:text-gray-300">Objectif (€) *</label>
+                <label className="block text-sm font-semibold mb-1.5 text-gray-700 dark:text-gray-300">{t('Objectif (€) *')}</label>
                 <input type="number" value={newGoal} onChange={e => setNewGoal(e.target.value)} placeholder="5000" className="w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 rounded-lg dark:bg-gray-700 dark:text-white focus:outline-none focus:border-purple-500" required />
               </div>
             </div>
             <div>
-              <label className="block text-sm font-semibold mb-1.5 text-gray-700 dark:text-gray-300">Type de verrou</label>
+              <label className="block text-sm font-semibold mb-1.5 text-gray-700 dark:text-gray-300">{t('Type de verrou')}</label>
               <select value={newLockType} onChange={e => setNewLockType(e.target.value)} className="w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 rounded-lg dark:bg-gray-700 dark:text-white focus:outline-none focus:border-purple-500">
-                <option value="goal">Objectif atteint</option>
-                <option value="date">Date précise</option>
+                <option value="goal">{t('Objectif atteint')}</option>
+                <option value="date">{t('Date précise')}</option>
               </select>
             </div>
             {newLockType === 'date' && (
               <div>
-                <label className="block text-sm font-semibold mb-1.5 text-gray-700 dark:text-gray-300">Date de déverrouillage</label>
+                <label className="block text-sm font-semibold mb-1.5 text-gray-700 dark:text-gray-300">{t('Date de déverrouillage')}</label>
                 <input type="date" value={newLockDate} onChange={e => setNewLockDate(e.target.value)} className="w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 rounded-lg dark:bg-gray-700 dark:text-white focus:outline-none focus:border-purple-500" required />
               </div>
             )}
             <div>
-              <label className="block text-sm font-semibold mb-1.5 text-gray-700 dark:text-gray-300">Code secret *</label>
+              <label className="block text-sm font-semibold mb-1.5 text-gray-700 dark:text-gray-300">{t('Code secret *')}</label>
               <input type="password" value={newUnlockCode} onChange={e => setNewUnlockCode(e.target.value)} placeholder="Code pour retirer" className="w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 rounded-lg dark:bg-gray-700 dark:text-white focus:outline-none focus:border-purple-500" required />
             </div>
 
             {/* Email partenaire — obligatoire pour un coffre duo */}
             <div className="border-2 border-purple-200 dark:border-purple-700 rounded-xl p-4 bg-purple-50/50 dark:bg-purple-950/20 space-y-2">
-              <label className="block text-sm font-black text-purple-700 dark:text-purple-300">Email du partenaire *</label>
+              <label className="block text-sm font-black text-purple-700 dark:text-purple-300">{t('Email du partenaire *')}</label>
               <div className="relative">
                 <input
                   type="email"
@@ -1291,12 +1279,12 @@ export default function CoffrePage() {
               <button
                 type="submit"
                 disabled={creating || !duoLookup?.eligible}
-                className="flex-1 py-3 bg-gradient-to-r from-purple-500 to-purple-700 text-white font-black rounded-xl text-sm hover:shadow-lg hover:opacity-90 disabled:opacity-50 transition-all"
+                className="flex-1 py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-xl text-sm disabled:opacity-50 transition-all"
               >
-                {creating ? 'Création...' : '+ Créer le coffre Duo'}
+                {creating ? t('Création...') : t('+ Créer le coffre Duo')}
               </button>
               <button type="button" onClick={() => { setShowCreateForm(false); setNewVaultType(null); }} className="flex-1 py-2.5 border-2 border-gray-300 dark:border-gray-600 font-bold rounded-xl text-gray-700 dark:text-gray-300">
-                Annuler
+                {t('Annuler')}
               </button>
             </div>
           </form>
@@ -1305,15 +1293,15 @@ export default function CoffrePage() {
 
       {/* Coffres solo */}
       {vaults.length === 0 && sharedVaults.length === 0 && !showCreateForm && (
-        <div className="text-center py-16 text-gray-500">
-          <p className="text-lg font-black mt-4">Aucun coffre créé</p>
+        <div className="text-center py-16 text-white/30">
+          <p className="text-lg font-semibold mt-4">{t('Aucun coffre créé')}</p>
           <p className="text-sm mt-2">Créez votre premier coffre pour commencer à épargner.</p>
         </div>
       )}
 
       {vaults.length > 0 && (
         <div>
-          <h2 className="text-lg font-black text-gray-700 dark:text-gray-300 mb-3">Mes coffres</h2>
+          <h2 className="text-lg font-semibold text-white/50 mb-3">Mes coffres</h2>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
             {vaults.map(v => {
               const partnerSub = v.partner?.subscription;
@@ -1338,7 +1326,7 @@ export default function CoffrePage() {
       {/* Coffres partagés */}
       {sharedVaults.length > 0 && (
         <div>
-          <h2 className="text-lg font-black text-purple-700 dark:text-purple-400 mb-3 flex items-center gap-2">
+          <h2 className="text-lg font-semibold text-white/50 mb-3 flex items-center gap-2">
             Coffres partagés (Duo)
           </h2>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
@@ -1365,21 +1353,21 @@ export default function CoffrePage() {
       {/* Modal Inviter */}
       {inviteVault && (
         <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-0 sm:p-4" onClick={() => { if (!inviting) { setInviteVault(null); setInviteEmail(''); } }}>
-          <div className="bg-white dark:bg-gray-800 rounded-t-2xl sm:rounded-2xl shadow-2xl w-full max-w-md p-5 md:p-6" onClick={e => e.stopPropagation()}>
-            <h3 className="text-xl font-black text-gray-900 dark:text-white mb-1">Inviter un partenaire</h3>
-            <p className="text-sm text-gray-500 mb-5">Coffre : <strong>{inviteVault.name}</strong> · Le partenaire pourra déposer et retirer.</p>
+          <div className="bg-[#111827] border border-white/5 rounded-t-2xl sm:rounded-2xl shadow-2xl w-full max-w-md p-5 md:p-6" onClick={e => e.stopPropagation()}>
+            <h3 className="text-xl font-semibold text-white mb-1">Inviter un partenaire</h3>
+            <p className="text-sm text-white/40 mb-5">Coffre : <strong className="text-white/60">{inviteVault.name}</strong> · Le partenaire pourra déposer et retirer.</p>
             <div className="mb-5">
-              <label className="block text-sm font-semibold mb-1.5 text-gray-700 dark:text-gray-300">Email du partenaire</label>
+              <label className="block text-sm font-semibold mb-1.5 text-gray-700 dark:text-gray-300">{t('Email du partenaire')}</label>
               <input type="email" value={inviteEmail} onChange={e => setInviteEmail(e.target.value)} placeholder="email@exemple.com"
                 className="w-full px-4 py-3 border-2 border-gray-200 dark:border-gray-600 rounded-xl dark:bg-gray-700 dark:text-white focus:outline-none focus:border-purple-500" />
               <p className="text-xs text-gray-400 mt-2">Le partenaire doit avoir un compte Disciplo. L'invitation apparaîtra dès sa prochaine connexion.</p>
             </div>
             <div className="flex gap-3">
-              <button onClick={handleInvite} disabled={!inviteEmail || inviting} className="flex-1 py-2.5 bg-purple-600 text-white font-black rounded-xl hover:bg-purple-700 disabled:opacity-50">
-                {inviting ? 'Envoi...' : "Envoyer l'invitation"}
+              <button onClick={handleInvite} disabled={!inviteEmail || inviting} className="flex-1 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-xl disabled:opacity-50">
+                {inviting ? t('Envoi...') : t("Envoyer l'invitation")}
               </button>
               <button onClick={() => { setInviteVault(null); setInviteEmail(''); }} className="flex-1 py-2.5 border-2 border-gray-300 dark:border-gray-600 font-bold rounded-xl text-gray-700 dark:text-gray-300">
-                Annuler
+                {t('Annuler')}
               </button>
             </div>
           </div>
@@ -1389,9 +1377,9 @@ export default function CoffrePage() {
       {/* Modal Pénalité */}
       {penaltyVault && (
         <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-0 sm:p-4" onClick={() => { if (!penaltySaving) { setPenaltyVault(null); setPenaltyInput(''); } }}>
-          <div className="bg-white dark:bg-gray-800 rounded-t-2xl sm:rounded-2xl shadow-2xl w-full max-w-md p-5 md:p-6" onClick={e => e.stopPropagation()}>
-            <h3 className="text-xl font-black text-gray-900 dark:text-white mb-1">Réglages pénalité</h3>
-            <p className="text-sm text-gray-500 mb-5">Coffre : <strong>{penaltyVault.name}</strong> · Montant prélevé lors d'un retrait anticipé.</p>
+          <div className="bg-[#111827] border border-white/5 rounded-t-2xl sm:rounded-2xl shadow-2xl w-full max-w-md p-5 md:p-6" onClick={e => e.stopPropagation()}>
+            <h3 className="text-xl font-semibold text-white mb-1">{t('Réglages pénalité')}</h3>
+            <p className="text-sm text-white/40 mb-5">Coffre : <strong className="text-white/60">{penaltyVault.name}</strong> · Montant prélevé lors d'un retrait anticipé.</p>
             <div className="mb-5">
               <label className="block text-sm font-semibold mb-1.5 text-gray-700 dark:text-gray-300">
                 Montant de la pénalité (€)
@@ -1409,10 +1397,10 @@ export default function CoffrePage() {
             </div>
             <div className="flex gap-3">
               <button onClick={handlePenaltySave} disabled={!penaltyInput || penaltySaving} className="flex-1 py-2.5 bg-amber-500 text-white font-black rounded-xl hover:bg-amber-600 disabled:opacity-50">
-                {penaltySaving ? 'Sauvegarde...' : 'Enregistrer'}
+                {penaltySaving ? t('Sauvegarde...') : t('Enregistrer')}
               </button>
               <button onClick={() => { setPenaltyVault(null); setPenaltyInput(''); }} className="flex-1 py-2.5 border-2 border-gray-300 dark:border-gray-600 font-bold rounded-xl text-gray-700 dark:text-gray-300">
-                Annuler
+                {t('Annuler')}
               </button>
             </div>
           </div>

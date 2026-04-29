@@ -3,6 +3,7 @@ import './globals.css';
 import { ThemeProvider } from '@/providers/ThemeProvider';
 import { SessionProvider } from '@/providers/SessionProvider';
 import { NotificationProvider } from '@/providers/NotificationProvider';
+import { I18nProvider } from '@/providers/I18nProvider';
 import ToastStack from '@/components/ToastNotification';
 
 export const metadata: Metadata = {
@@ -22,8 +23,9 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="fr" suppressHydrationWarning>
+    <html lang="fr" translate="no" suppressHydrationWarning>
       <head>
+        <meta name="google" content="notranslate" />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" />
         <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -31,11 +33,12 @@ export default function RootLayout({
       <body className="font-sans transition-colors duration-300 overflow-x-hidden" style={{ backgroundColor: '#FAF8F4' }}>
         <SessionProvider>
           <ThemeProvider>
-            <NotificationProvider>
-              {children}
-              {/* Toasts globaux — rendus en dehors du layout dashboard */}
-              <ToastStack />
-            </NotificationProvider>
+            <I18nProvider>
+              <NotificationProvider>
+                {children}
+                <ToastStack />
+              </NotificationProvider>
+            </I18nProvider>
           </ThemeProvider>
         </SessionProvider>
       </body>

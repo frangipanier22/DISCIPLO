@@ -35,6 +35,9 @@ model User {
   notifications      Notification[]
   coffreForts        CoffreFort[]
   typingIndicators   TypingIndicator[]
+  sentContactRequests     ContactRequest[]  @relation("SentContactRequests")
+  receivedContactRequests ContactRequest[]  @relation("ReceivedContactRequests")
+  directMessages          DirectMessage[]
 }
 
 model SavedPaymentMethod {
@@ -148,12 +151,14 @@ model VaultInvitation {
 }
 
 model Transaction {
-  id           String   @id @default(cuid())
-  vaultId      String
-  type         String   // "deposit", "withdraw", "penalty"
-  amountInCents Int     // montant en centimes
-  note         String?
-  createdAt    DateTime @default(now())
+  id                    String   @id @default(cuid())
+  vaultId               String
+  type                  String   // "deposit", "withdraw", "penalty"
+  amountInCents         Int
+  note                  String?
+  stripePaymentIntentId String?  // PI Stripe du dépôt (pour remboursement)
+  refundedInCents       Int      @default(0) // montant déjà remboursé sur ce dépôt
+  createdAt             DateTime @default(now())
 
   vault Vault @relation(fields: [vaultId], references: [id], onDelete: Cascade)
 
@@ -292,4 +297,38 @@ model TypingIndicator {
 
   @@unique([userId, vaultId])
   @@index([vaultId])
+}
+
+model ContactRequest {
+  id           String   @id @default(cuid())
+  senderId     String
+  receiverId   String
+  status       String   @default("pending") // "pending" | "accepted" | "declined"
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  sender         User            @relation("SentContactRequests", fields: [senderId], references: [id], onDelete: Cascade)
+  receiver       User            @relation("ReceivedContactRequests", fields: [receiverId], references: [id], onDelete: Cascade)
+  directMessages DirectMessage[]
+
+  @@unique([senderId, receiverId])
+  @@index([senderId])
+  @@index([receiverId])
+  @@index([status])
+}
+
+model DirectMessage {
+  id               String   @id @default(cuid())
+  contactRequestId String
+  senderId         String
+  content          String
+  type             String   @default("text") // "text" | "audio"
+  metadata         String?
+  createdAt        DateTime @default(now())
+
+  contactRequest ContactRequest @relation(fields: [contactRequestId], references: [id], onDelete: Cascade)
+  sender         User           @relation(fields: [senderId], references: [id], onDelete: Cascade)
+
+  @@index([contactRequestId])
+  @@index([senderId])
 }

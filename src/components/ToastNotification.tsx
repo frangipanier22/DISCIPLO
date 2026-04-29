@@ -145,8 +145,8 @@ function Toast({ notif, onDismiss }: { notif: AppNotification; onDismiss: () => 
 export default function ToastStack() {
   const { toasts, dismissToast } = useNotifications();
 
-  // Limiter à MAX_TOASTS simultanés
-  const visible = toasts.slice(-MAX_TOASTS);
+  // Messages uniquement, limités à MAX_TOASTS simultanés
+  const visible = toasts.filter(t => t.type === 'message').slice(-MAX_TOASTS);
 
   if (visible.length === 0) return null;
 

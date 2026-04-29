@@ -5,6 +5,7 @@ import { pageCache } from '@/lib/page-cache';
 const CACHE_KEY = '/api/coffrefort';
 import { Elements, CardElement, useStripe, useElements } from '@stripe/react-stripe-js';
 import { getStripe } from '@/lib/stripe-client';
+import { useI18n } from '@/providers/I18nProvider';
 
 interface CoffreFortTransaction {
   id: string;
@@ -20,10 +21,6 @@ interface CoffreFort {
   balanceInCents: number;
   createdAt: string;
   transactions: CoffreFortTransaction[];
-}
-
-function fmt(cents: number) {
-  return (cents / 100).toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' });
 }
 
 function timeAgo(iso: string) {
@@ -48,6 +45,7 @@ const CARD_GRADIENTS = [
 // ─── Modal de création ────────────────────────────────────────────────────────
 
 function CreateModal({ onClose, onCreated }: { onClose: () => void; onCreated: () => void }) {
+  const { t } = useI18n();
   const [name, setName] = useState('');
   const [code, setCode] = useState('');
   const [codeConfirm, setCodeConfirm] = useState('');
@@ -96,7 +94,7 @@ function CreateModal({ onClose, onCreated }: { onClose: () => void; onCreated: (
               </svg>
             </div>
             <div>
-              <h2 className="text-xl font-black text-gray-900 dark:text-white">Nouveau Coffre Fort</h2>
+              <h2 className="text-xl font-black text-gray-900 dark:text-white">{t('Nouveau Coffre Fort')}</h2>
               <p className="text-xs text-gray-500 mt-0.5">Votre épargne sécurisée par code secret</p>
             </div>
           </div>
@@ -113,7 +111,7 @@ function CreateModal({ onClose, onCreated }: { onClose: () => void; onCreated: (
           <form onSubmit={handleSubmit} className="space-y-4">
             {/* Nom */}
             <div>
-              <label className="block text-[11px] font-black uppercase tracking-widest text-gray-400 mb-2">Nom du coffre</label>
+              <label className="block text-[11px] font-black uppercase tracking-widest text-gray-400 mb-2">{t('Nom du coffre')}</label>
               <input
                 type="text" value={name} onChange={e => setName(e.target.value)} required
                 placeholder="Ex : Vacances 2025, Urgences…"
@@ -123,7 +121,7 @@ function CreateModal({ onClose, onCreated }: { onClose: () => void; onCreated: (
 
             {/* Code */}
             <div>
-              <label className="block text-[11px] font-black uppercase tracking-widest text-gray-400 mb-2">Code secret</label>
+              <label className="block text-[11px] font-black uppercase tracking-widest text-gray-400 mb-2">{t('Code secret')}</label>
               <div className="relative">
                 <input
                   type={showCode ? 'text' : 'password'} value={code} onChange={e => setCode(e.target.value)} required
@@ -143,7 +141,7 @@ function CreateModal({ onClose, onCreated }: { onClose: () => void; onCreated: (
 
             {/* Confirmer code */}
             <div>
-              <label className="block text-[11px] font-black uppercase tracking-widest text-gray-400 mb-2">Confirmer le code</label>
+              <label className="block text-[11px] font-black uppercase tracking-widest text-gray-400 mb-2">{t('Confirmer le code')}</label>
               <div className="relative">
                 <input
                   type={showConfirm ? 'text' : 'password'} value={codeConfirm} onChange={e => setCodeConfirm(e.target.value)} required
@@ -170,13 +168,13 @@ function CreateModal({ onClose, onCreated }: { onClose: () => void; onCreated: (
 
             <div className="pt-1 flex gap-3">
               <button type="button" onClick={onClose} className="flex-1 py-3.5 border-2 border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-400 font-black rounded-xl text-sm hover:bg-gray-50 dark:hover:bg-gray-800 transition">
-                Annuler
+                {t('Annuler')}
               </button>
               <button
                 type="submit" disabled={loading || (!!codeConfirm && code !== codeConfirm)}
                 className="flex-1 py-3.5 bg-gradient-to-r from-[#10B981] to-[#059669] text-white font-black rounded-xl text-sm disabled:opacity-50 hover:shadow-lg hover:shadow-emerald-500/20 transition-all"
               >
-                {loading ? 'Création...' : 'Créer'}
+                {loading ? t('Création...') : t('Créer')}
               </button>
             </div>
           </form>
@@ -195,6 +193,7 @@ function DepositModalInner({
   onClose: () => void;
   onDone: () => void;
 }) {
+  const { formatCurrency: fmt } = useI18n();
   const stripe = useStripe();
   const elements = useElements();
   const [amount, setAmount] = useState('');
@@ -355,6 +354,7 @@ function DepositModal({ cf, onClose, onDone }: { cf: CoffreFort; onClose: () => 
 // ─── Modal retrait ────────────────────────────────────────────────────────────
 
 function WithdrawModal({ cf, onClose, onDone }: { cf: CoffreFort; onClose: () => void; onDone: () => void }) {
+  const { formatCurrency: fmt } = useI18n();
   const [amount, setAmount] = useState('');
   const [code, setCode] = useState('');
   const [showCode, setShowCode] = useState(false);
@@ -487,6 +487,7 @@ function WithdrawModal({ cf, onClose, onDone }: { cf: CoffreFort; onClose: () =>
 // ─── Carte coffre fort (style carte bancaire) ─────────────────────────────────
 
 function CoffreFortCard({ cf, index, onRefresh }: { cf: CoffreFort; index: number; onRefresh: () => void }) {
+  const { t, formatCurrency: fmt } = useI18n();
   const [expanded, setExpanded] = useState(false);
   const [modal, setModal] = useState<'deposit' | 'withdraw' | null>(null);
 
@@ -562,7 +563,7 @@ function CoffreFortCard({ cf, index, onRefresh }: { cf: CoffreFort; index: numbe
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M7 11l5-5m0 0l5 5m-5-5v12" />
             </svg>
-            Déposer
+            {t('Déposer')}
           </button>
           <button
             onClick={() => setModal('withdraw')}
@@ -572,7 +573,7 @@ function CoffreFortCard({ cf, index, onRefresh }: { cf: CoffreFort; index: numbe
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M17 13l-5 5m0 0l-5-5m5 5V6" />
             </svg>
-            Retirer
+            {t('Retirer')}
           </button>
           <button
             onClick={() => setExpanded(e => !e)}
@@ -581,7 +582,7 @@ function CoffreFortCard({ cf, index, onRefresh }: { cf: CoffreFort; index: numbe
                 ? 'bg-gray-900 dark:bg-white text-white dark:text-gray-900'
                 : 'bg-gray-100 dark:bg-gray-700 text-gray-500 dark:text-gray-400 hover:bg-gray-200 dark:hover:bg-gray-600'
             }`}
-            aria-label="Historique"
+            aria-label={t('Historique')}
           >
             <svg className={`w-4 h-4 transition-transform duration-200 ${expanded ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M19 9l-7 7-7-7" />
@@ -597,21 +598,21 @@ function CoffreFortCard({ cf, index, onRefresh }: { cf: CoffreFort; index: numbe
             </div>
             {cf.transactions.length === 0 ? (
               <div className="py-8 text-center">
-                <p className="text-sm text-gray-400 font-semibold">Aucun mouvement</p>
-                <p className="text-xs text-gray-400 mt-1">Faites votre premier dépôt</p>
+                <p className="text-sm text-gray-400 font-semibold">{t('Aucun mouvement')}</p>
+                <p className="text-xs text-gray-400 mt-1">{t('Faites votre premier dépôt')}</p>
               </div>
             ) : (
               <div className="divide-y divide-gray-100 dark:divide-gray-700/50">
-                {cf.transactions.slice(0, 10).map(t => (
-                  <div key={t.id} className="flex items-center justify-between px-5 py-3.5">
+                {cf.transactions.slice(0, 10).map(tx => (
+                  <div key={tx.id} className="flex items-center justify-between px-5 py-3.5">
                     <div className="flex items-center gap-3">
                       <div className={`w-8 h-8 rounded-xl flex items-center justify-center flex-shrink-0 ${
-                        t.type === 'deposit'
+                        tx.type === 'deposit'
                           ? 'bg-emerald-100 dark:bg-emerald-900/30'
                           : 'bg-red-100 dark:bg-red-900/30'
                       }`}>
-                        <svg className={`w-3.5 h-3.5 ${t.type === 'deposit' ? 'text-emerald-600' : 'text-red-500'}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          {t.type === 'deposit'
+                        <svg className={`w-3.5 h-3.5 ${tx.type === 'deposit' ? 'text-emerald-600' : 'text-red-500'}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          {tx.type === 'deposit'
                             ? <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M7 11l5-5m0 0l5 5m-5-5v12" />
                             : <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M17 13l-5 5m0 0l-5-5m5 5V6" />
                           }
@@ -619,13 +620,13 @@ function CoffreFortCard({ cf, index, onRefresh }: { cf: CoffreFort; index: numbe
                       </div>
                       <div>
                         <p className="text-xs font-bold text-gray-900 dark:text-white">
-                          {t.type === 'deposit' ? 'Dépôt' : 'Retrait'}
+                          {tx.type === 'deposit' ? t('Dépôt') : t('Retrait')}
                         </p>
-                        <p className="text-[10px] text-gray-400">{t.note || timeAgo(t.createdAt)}</p>
+                        <p className="text-[10px] text-gray-400">{tx.note || timeAgo(tx.createdAt)}</p>
                       </div>
                     </div>
-                    <span className={`font-black text-sm tabular-nums ${t.type === 'deposit' ? 'text-emerald-600' : 'text-red-500'}`}>
-                      {t.type === 'deposit' ? '+' : '-'}{fmt(t.amountInCents)}
+                    <span className={`font-black text-sm tabular-nums ${tx.type === 'deposit' ? 'text-emerald-600' : 'text-red-500'}`}>
+                      {tx.type === 'deposit' ? '+' : '-'}{fmt(tx.amountInCents)}
                     </span>
                   </div>
                 ))}
@@ -648,6 +649,7 @@ function CoffreFortCard({ cf, index, onRefresh }: { cf: CoffreFort; index: numbe
 // ─── Page principale ──────────────────────────────────────────────────────────
 
 export default function CoffreFortPage() {
+  const { t, formatCurrency: fmt } = useI18n();
   const [coffreForts, setCoffreForts] = useState<CoffreFort[]>(
     () => (pageCache.get<{ coffreForts: CoffreFort[] }>(CACHE_KEY)?.coffreForts ?? [])
   );
@@ -684,7 +686,7 @@ export default function CoffreFortPage() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-black text-gray-900 dark:text-white">Coffre Fort</h1>
+          <h1 className="text-2xl font-black text-gray-900 dark:text-white">{t('Coffre Fort')}</h1>
           <p className="text-sm text-gray-500 dark:text-gray-400 mt-0.5">Votre épargne sécurisée par code secret</p>
         </div>
         <button
@@ -694,7 +696,7 @@ export default function CoffreFortPage() {
           <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M12 4v16m8-8H4" />
           </svg>
-          Nouveau
+          {t('Nouveau')}
         </button>
       </div>
 
@@ -707,7 +709,7 @@ export default function CoffreFortPage() {
 
           <div className="relative z-10 flex items-center justify-between">
             <div>
-              <p className="text-white/50 text-xs font-bold uppercase tracking-widest">Épargne totale</p>
+              <p className="text-white/50 text-xs font-bold uppercase tracking-widest">{t('Épargne totale')}</p>
               <p className="text-white font-black text-4xl mt-1 tracking-tight">{fmt(totalBalance)}</p>
               <p className="text-white/40 text-xs mt-2">
                 Réparti dans {coffreForts.length} coffre{coffreForts.length > 1 ? 's' : ''} fort{coffreForts.length > 1 ? 's' : ''}
@@ -730,7 +732,7 @@ export default function CoffreFortPage() {
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
             </svg>
           </div>
-          <h3 className="text-xl font-black text-gray-800 dark:text-white">Aucun coffre fort</h3>
+          <h3 className="text-xl font-black text-gray-800 dark:text-white">{t('Aucun coffre fort')}</h3>
           <p className="text-sm text-gray-500 dark:text-gray-400 mt-2 mb-8 max-w-xs">
             Créez votre premier coffre fort et commencez à mettre de l'argent de côté en toute sécurité.
           </p>
@@ -741,7 +743,7 @@ export default function CoffreFortPage() {
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M12 4v16m8-8H4" />
             </svg>
-            Créer mon premier coffre fort
+            {t('Créer mon premier coffre fort')}
           </button>
         </div>
       ) : (

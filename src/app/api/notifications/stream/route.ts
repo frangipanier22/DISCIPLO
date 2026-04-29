@@ -81,11 +81,11 @@ export async function GET(req: NextRequest) {
         try {
           const [notifications, unreadCount] = await Promise.all([
             db.notification.findMany({
-              where: { userId },
+              where: { userId, type: 'message' },
               orderBy: { createdAt: 'desc' },
               take: 20,
             }),
-            db.notification.count({ where: { userId, read: false } }),
+            db.notification.count({ where: { userId, read: false, type: 'message' } }),
           ]);
 
           knownUnreadCount = unreadCount;
@@ -116,13 +116,10 @@ export async function GET(req: NextRequest) {
 
           const [newNotifications, currentUnreadCount] = await Promise.all([
             db.notification.findMany({
-              where: {
-                userId,
-                createdAt: { gt: cutoff },
-              },
+              where: { userId, type: 'message', createdAt: { gt: cutoff } },
               orderBy: { createdAt: 'desc' },
             }),
-            db.notification.count({ where: { userId, read: false } }),
+            db.notification.count({ where: { userId, read: false, type: 'message' } }),
           ]);
 
           // Nouvelles notifs → push immédiat

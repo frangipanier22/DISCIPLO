@@ -10,26 +10,19 @@ export async function GET(req: NextRequest) {
     if (!session?.user?.email) return NextResponse.json({ error: 'Non autorisé' }, { status: 401 });
 
     const q = req.nextUrl.searchParams.get('q')?.trim() || '';
-    const plan = req.nextUrl.searchParams.get('plan') || '';
-    if (q.length < 2) return NextResponse.json({ users: [] });
+    if (q.length < 3) return NextResponse.json({ users: [] });
 
-    const subscriptionFilter = plan === 'pro'
-      ? { subscription: { status: 'active', plan: 'pro' } }
-      : { subscription: { status: 'active' } };
-
+    // Recherche par email exact uniquement (insensible à la casse)
     const users = await db.user.findMany({
       where: {
         AND: [
           { email: { not: session.user.email } },
-          { OR: [
-            { name: { contains: q, mode: 'insensitive' } },
-            { email: { contains: q, mode: 'insensitive' } },
-          ]},
-          subscriptionFilter,
+          { email: { contains: q, mode: 'insensitive' } },
+          { subscription: { status: 'active' } },
         ],
       },
       select: { id: true, name: true, email: true, subscription: { select: { plan: true, status: true } } },
-      take: 10,
+      take: 5,
     });
 
     return NextResponse.json({ users });

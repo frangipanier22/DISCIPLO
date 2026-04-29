@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useSession, signOut } from "next-auth/react";
+import { useI18n } from '@/providers/I18nProvider';
 
 interface Subscription {
   status: string;
@@ -11,6 +12,7 @@ interface Subscription {
 }
 
 export default function ParametresPage() {
+  const { t } = useI18n();
   const { data: session } = useSession();
   const [formData, setFormData] = useState({
     firstName: "",
@@ -238,13 +240,13 @@ export default function ParametresPage() {
   return (
     <div className="max-w-5xl space-y-10">
       <div>
-        <h1 className="text-2xl md:text-4xl font-black text-gray-900 dark:text-white">Paramètres</h1>
+        <h1 className="text-2xl md:text-4xl font-black text-gray-900 dark:text-white">{t('Paramètres')}</h1>
         <p className="text-gray-600 dark:text-gray-400 mt-2 text-sm md:text-lg">Gérez votre profil et vos préférences</p>
       </div>
 
       {/* Profile Section */}
       <div className="bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 p-5 md:p-10 shadow-card dark:shadow-card-dark hover:shadow-card-hover dark:hover:shadow-card-hover-dark transition-all">
-        <h2 className="text-xl md:text-3xl font-black text-gray-900 dark:text-white mb-5 md:mb-8">Mon profil</h2>
+        <h2 className="text-xl md:text-3xl font-black text-gray-900 dark:text-white mb-5 md:mb-8">{t('Mon profil')}</h2>
 
         <div className="space-y-5 md:space-y-8">
           <div className="flex items-center gap-4 md:gap-8 pb-5 md:pb-8 border-b-2 border-gray-200 dark:border-gray-700">
@@ -259,7 +261,7 @@ export default function ParametresPage() {
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-8">
             <div>
-              <label className="block text-sm font-black text-gray-900 dark:text-white mb-3 uppercase tracking-wider">Prénom</label>
+              <label className="block text-sm font-black text-gray-900 dark:text-white mb-3 uppercase tracking-wider">{t('Prénom')}</label>
               <input
                 type="text"
                 value={formData.firstName}
@@ -268,7 +270,7 @@ export default function ParametresPage() {
               />
             </div>
             <div>
-              <label className="block text-sm font-black text-gray-900 dark:text-white mb-3 uppercase tracking-wider">Nom</label>
+              <label className="block text-sm font-black text-gray-900 dark:text-white mb-3 uppercase tracking-wider">{t('Nom')}</label>
               <input
                 type="text"
                 value={formData.lastName}
@@ -277,7 +279,7 @@ export default function ParametresPage() {
               />
             </div>
             <div>
-              <label className="block text-sm font-black text-gray-900 dark:text-white mb-3 uppercase tracking-wider">Email</label>
+              <label className="block text-sm font-black text-gray-900 dark:text-white mb-3 uppercase tracking-wider">{t('Email')}</label>
               <input
                 type="email"
                 value={formData.email}
@@ -306,16 +308,16 @@ export default function ParametresPage() {
             {isSaving ? (
               <span className="flex items-center justify-center gap-3">
                 <svg className="animate-spin h-5 w-5" viewBox="0 0 24 24"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" /><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" /></svg>
-                Enregistrement...
+                {t('Enregistrement...')}
               </span>
-            ) : 'Enregistrer les modifications'}
+            ) : t('Enregistrer les modifications')}
           </button>
         </div>
       </div>
 
       {/* Notifications Section */}
       <div className="bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 p-5 md:p-10 shadow-card dark:shadow-card-dark hover:shadow-card-hover dark:hover:shadow-card-hover-dark transition-all">
-        <h2 className="text-xl md:text-3xl font-black text-gray-900 dark:text-white mb-5 md:mb-8">Notifications</h2>
+        <h2 className="text-xl md:text-3xl font-black text-gray-900 dark:text-white mb-5 md:mb-8">{t('Notifications')}</h2>
         <div className="space-y-4">
           {[
             { key: 'weeklyReport', label: 'Rapport hebdomadaire', desc: 'Résumé de votre épargne chaque semaine' },
@@ -343,7 +345,7 @@ export default function ParametresPage() {
 
       {/* Sécurité Section */}
       <div className="bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 p-5 md:p-10 shadow-card dark:shadow-card-dark hover:shadow-card-hover dark:hover:shadow-card-hover-dark transition-all">
-        <h2 className="text-xl md:text-3xl font-black text-gray-900 dark:text-white mb-5 md:mb-8">Sécurité</h2>
+        <h2 className="text-xl md:text-3xl font-black text-gray-900 dark:text-white mb-5 md:mb-8">{t('Sécurité')}</h2>
         <div className="space-y-4 md:space-y-6">
           <div className="p-4 md:p-6 border-2 border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-700/50 rounded-xl flex items-center justify-between gap-3">
             <div>
@@ -354,7 +356,7 @@ export default function ParametresPage() {
               onClick={() => setShowPasswordModal(true)}
               className="px-4 md:px-6 py-2 md:py-3 bg-gradient-to-r from-[#10B981] to-[#059669] text-white font-black rounded-xl hover:shadow-lg transition-all shadow-md uppercase tracking-wider text-xs md:text-sm flex-shrink-0"
             >
-              Modifier
+              {t('Modifier')}
             </button>
           </div>
 
@@ -371,7 +373,7 @@ export default function ParametresPage() {
       {/* Codes des coffres Section */}
       {vaults.length > 0 && (
         <div className="bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 p-5 md:p-10 shadow-card dark:shadow-card-dark hover:shadow-card-hover dark:hover:shadow-card-hover-dark transition-all">
-          <h2 className="text-xl md:text-3xl font-black text-gray-900 dark:text-white mb-2 md:mb-4">Codes de déverrouillage</h2>
+          <h2 className="text-xl md:text-3xl font-black text-gray-900 dark:text-white mb-2 md:mb-4">{t('Codes de déverrouillage')}</h2>
           <p className="text-gray-500 dark:text-gray-400 text-sm mb-6">Consultez ou modifiez le code secret de chacun de vos coffres.</p>
 
           {/* Révéler les codes */}
@@ -449,7 +451,7 @@ export default function ParametresPage() {
                   onClick={() => { setCodeModal(v); setCodeForm({ current: "", new1: "", new2: "" }); setCodeError(""); setCodeMessage(""); }}
                   className="px-4 py-2 border-2 border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 font-black rounded-xl hover:bg-gray-100 dark:hover:bg-gray-700 transition-all text-xs flex-shrink-0"
                 >
-                  Changer le code
+                  {t('Changer le code')}
                 </button>
               </div>
             ))}
@@ -459,7 +461,7 @@ export default function ParametresPage() {
 
       {/* Subscription Section */}
       <div className="bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 p-5 md:p-10 shadow-card dark:shadow-card-dark hover:shadow-card-hover dark:hover:shadow-card-hover-dark transition-all">
-        <h2 className="text-xl md:text-3xl font-black text-gray-900 dark:text-white mb-5 md:mb-8">Abonnement</h2>
+        <h2 className="text-xl md:text-3xl font-black text-gray-900 dark:text-white mb-5 md:mb-8">{t('Abonnement')}</h2>
         <div className="space-y-5 md:space-y-8">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-8 pb-5 md:pb-8 border-b-2 border-gray-200 dark:border-gray-700">
             <div className="p-6 bg-gray-50 dark:bg-gray-700/50 rounded-xl">
@@ -502,14 +504,14 @@ export default function ParametresPage() {
             <div className="text-center py-8">
               <p className="text-gray-500 dark:text-gray-400 mb-4">Aucun abonnement actif</p>
               <Link href="/dashboard/abonnement" className="inline-block px-8 py-4 bg-gradient-to-r from-[#10B981] to-[#FCD34D] text-black font-black rounded-xl hover:shadow-lg transition-all shadow-lg">
-                Choisir un abonnement
+                {t('Choisir un abonnement')}
               </Link>
             </div>
           )}
 
           <div className="flex gap-4 flex-wrap">
             <Link href="/dashboard/abonnement" className="flex-1 min-w-[200px] px-8 py-4 bg-gradient-to-r from-[#EC4899] to-[#DB1865] text-white font-black rounded-xl hover:shadow-lg transition-all shadow-md transform hover:scale-105 uppercase tracking-wider text-center">
-              Gérer l'abonnement
+              {t("Gérer l'abonnement")}
             </Link>
           </div>
         </div>
@@ -521,7 +523,7 @@ export default function ParametresPage() {
           onClick={() => setShowDeleteConfirm(true)}
           className="px-8 py-4 bg-gradient-to-r from-red-600 to-red-700 hover:from-red-700 hover:to-red-800 text-white font-black rounded-xl hover:shadow-lg transition-all shadow-lg transform hover:scale-105 uppercase tracking-wider text-lg"
         >
-          Supprimer mon compte
+          {t('Supprimer mon compte')}
         </button>
       </div>
 
@@ -529,11 +531,11 @@ export default function ParametresPage() {
       {showPasswordModal && (
         <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-end sm:items-center justify-center z-50 p-0 sm:p-4">
           <div className="bg-white dark:bg-gray-800 rounded-t-2xl sm:rounded-2xl p-5 md:p-8 w-full max-w-md shadow-2xl border border-gray-200 dark:border-gray-700">
-            <h3 className="text-xl md:text-2xl font-black text-gray-900 dark:text-white mb-5 md:mb-6">Modifier le mot de passe</h3>
+            <h3 className="text-xl md:text-2xl font-black text-gray-900 dark:text-white mb-5 md:mb-6">{t('Modifier le mot de passe')}</h3>
 
             <div className="space-y-4">
               <div>
-                <label className="block text-sm font-black text-gray-900 dark:text-white mb-2 uppercase tracking-wider">Mot de passe actuel</label>
+                <label className="block text-sm font-black text-gray-900 dark:text-white mb-2 uppercase tracking-wider">{t('Mot de passe actuel')}</label>
                 <input
                   type="password"
                   value={passwords.current}
@@ -542,7 +544,7 @@ export default function ParametresPage() {
                 />
               </div>
               <div>
-                <label className="block text-sm font-black text-gray-900 dark:text-white mb-2 uppercase tracking-wider">Nouveau mot de passe</label>
+                <label className="block text-sm font-black text-gray-900 dark:text-white mb-2 uppercase tracking-wider">{t('Nouveau mot de passe')}</label>
                 <input
                   type="password"
                   value={passwords.new1}
@@ -551,7 +553,7 @@ export default function ParametresPage() {
                 />
               </div>
               <div>
-                <label className="block text-sm font-black text-gray-900 dark:text-white mb-2 uppercase tracking-wider">Confirmer le mot de passe</label>
+                <label className="block text-sm font-black text-gray-900 dark:text-white mb-2 uppercase tracking-wider">{t('Confirmer le mot de passe')}</label>
                 <input
                   type="password"
                   value={passwords.new2}
@@ -573,14 +575,14 @@ export default function ParametresPage() {
                 onClick={() => { setShowPasswordModal(false); setPasswordMessage(''); setPasswordError(''); setPasswords({ current: '', new1: '', new2: '' }); }}
                 className="flex-1 px-6 py-3 border-2 border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 font-black rounded-xl hover:bg-gray-100 dark:hover:bg-gray-700 transition-all uppercase tracking-wider"
               >
-                Annuler
+                {t('Annuler')}
               </button>
               <button
                 onClick={handleChangePassword}
                 disabled={passwordLoading}
                 className="flex-1 px-6 py-3 bg-gradient-to-r from-[#10B981] to-[#059669] text-white font-black rounded-xl hover:shadow-lg transition-all shadow-md uppercase tracking-wider disabled:opacity-50"
               >
-                {passwordLoading ? 'En cours...' : 'Confirmer'}
+                {passwordLoading ? t('En cours...') : t('Confirmer')}
               </button>
             </div>
           </div>
@@ -591,7 +593,7 @@ export default function ParametresPage() {
       {codeModal && (
         <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-end sm:items-center justify-center z-50 p-0 sm:p-4">
           <div className="bg-white dark:bg-gray-800 rounded-t-2xl sm:rounded-2xl p-5 md:p-8 w-full max-w-md shadow-2xl border border-gray-200 dark:border-gray-700">
-            <h3 className="text-xl md:text-2xl font-black text-gray-900 dark:text-white mb-1">Modifier le code</h3>
+            <h3 className="text-xl md:text-2xl font-black text-gray-900 dark:text-white mb-1">{t('Modifier le code')}</h3>
             <p className="text-sm text-gray-500 dark:text-gray-400 mb-5">Coffre : <strong>{codeModal.name}</strong></p>
             <div className="space-y-4">
               <div>
@@ -632,14 +634,14 @@ export default function ParametresPage() {
                 onClick={() => { setCodeModal(null); setCodeForm({ current: "", new1: "", new2: "" }); setCodeError(""); setCodeMessage(""); }}
                 className="flex-1 px-6 py-3 border-2 border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 font-black rounded-xl hover:bg-gray-100 dark:hover:bg-gray-700 transition-all uppercase tracking-wider"
               >
-                Annuler
+                {t('Annuler')}
               </button>
               <button
                 onClick={handleChangeCode}
                 disabled={codeLoading}
                 className="flex-1 px-6 py-3 bg-gradient-to-r from-[#10B981] to-[#059669] text-white font-black rounded-xl hover:shadow-lg transition-all shadow-md uppercase tracking-wider disabled:opacity-50"
               >
-                {codeLoading ? "En cours..." : "Confirmer"}
+                {codeLoading ? t('En cours...') : t('Confirmer')}
               </button>
             </div>
           </div>
@@ -656,7 +658,7 @@ export default function ParametresPage() {
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L4.082 16.5c-.77.833.192 2.5 1.732 2.5z" />
                 </svg>
               </div>
-              <h3 className="text-2xl font-black text-gray-900 dark:text-white">Êtes-vous sûr ?</h3>
+              <h3 className="text-2xl font-black text-gray-900 dark:text-white">{t('Êtes-vous sûr ?')}</h3>
               <p className="text-gray-600 dark:text-gray-400 mt-3">Cette action est <span className="font-black text-red-500">irréversible</span>. Toutes vos données, coffres et historique seront supprimés définitivement.</p>
             </div>
 
@@ -666,14 +668,14 @@ export default function ParametresPage() {
                 disabled={deleting}
                 className="flex-1 px-6 py-3 border-2 border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 font-black rounded-xl hover:bg-gray-100 dark:hover:bg-gray-700 transition-all uppercase tracking-wider"
               >
-                Annuler
+                {t('Annuler')}
               </button>
               <button
                 onClick={handleDeleteAccount}
                 disabled={deleting}
                 className="flex-1 px-6 py-3 bg-gradient-to-r from-red-600 to-red-700 text-white font-black rounded-xl hover:shadow-lg transition-all shadow-md uppercase tracking-wider disabled:opacity-50"
               >
-                {deleting ? 'Suppression...' : 'Supprimer'}
+                {deleting ? t('Suppression...') : t('Supprimer')}
               </button>
             </div>
           </div>

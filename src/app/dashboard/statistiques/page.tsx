@@ -7,6 +7,7 @@ import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip,
   ResponsiveContainer, Cell, Legend
 } from 'recharts';
+import { useI18n } from '@/providers/I18nProvider';
 
 interface Vault {
   id: string;
@@ -40,10 +41,6 @@ interface HistoryPoint {
 
 const COLORS = ['#10B981', '#F59E0B', '#8B5CF6', '#3B82F6', '#F43F5E', '#06B6D4'];
 
-function fmt(cents: number) {
-  return (cents / 100).toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' });
-}
-
 function fmtShort(cents: number) {
   const v = cents / 100;
   if (v >= 1000) return `${(v / 1000).toFixed(1)}k€`;
@@ -57,13 +54,14 @@ interface TooltipProps {
 }
 
 function CustomTooltip({ active, payload, label }: TooltipProps) {
+  const { formatCurrency } = useI18n();
   if (!active || !payload?.length) return null;
   return (
     <div className="bg-gray-900 text-white rounded-xl px-4 py-3 shadow-xl text-xs space-y-1">
       {label && <p className="font-black text-gray-300 mb-1">{label}</p>}
       {payload.map((p, i) => (
         <p key={i} style={{ color: p.color }} className="font-bold">
-          {p.name}: {fmt(p.value)}
+          {p.name}: {formatCurrency(p.value)}
         </p>
       ))}
     </div>
@@ -71,6 +69,7 @@ function CustomTooltip({ active, payload, label }: TooltipProps) {
 }
 
 function VaultChartModal({ vault, onClose }: { vault: Vault; onClose: () => void }) {
+  const { formatCurrency: fmt } = useI18n();
   const [points, setPoints] = useState<HistoryPoint[]>([]);
   const [goalAmount, setGoalAmount] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -153,6 +152,7 @@ function VaultChartModal({ vault, onClose }: { vault: Vault; onClose: () => void
 }
 
 export default function StatisticsPage() {
+  const { t, formatCurrency: fmt } = useI18n();
   const [data, setData] = useState<DashboardData | null>(() => pageCache.get<DashboardData>(CACHE_KEY));
   const [loading, setLoading] = useState(() => !pageCache.get(CACHE_KEY));
   const [selectedVault, setSelectedVault] = useState<Vault | null>(null);
@@ -214,26 +214,26 @@ export default function StatisticsPage() {
       )}
 
       <div>
-        <h1 className="text-2xl md:text-4xl font-black text-gray-900 dark:text-white">Statistiques</h1>
+        <h1 className="text-2xl md:text-4xl font-black text-gray-900 dark:text-white">{t('Statistiques')}</h1>
         <p className="text-gray-500 dark:text-gray-400 mt-1 md:mt-2 text-sm md:text-lg">Suivez l&apos;évolution de votre épargne en détail</p>
       </div>
 
       {/* KPIs */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-5">
         <div className="bg-gradient-to-br from-emerald-500 to-emerald-600 rounded-2xl p-4 md:p-6 text-white shadow-lg">
-          <p className="text-xs md:text-sm font-bold text-white/80">Total épargné</p>
+          <p className="text-xs md:text-sm font-bold text-white/80">{t('Total épargné')}</p>
           <p className="text-xl md:text-3xl font-black mt-1 md:mt-2">{fmt(totalEpargne)}</p>
         </div>
         <div className="bg-gradient-to-br from-blue-500 to-blue-600 rounded-2xl p-4 md:p-6 text-white shadow-lg">
-          <p className="text-xs md:text-sm font-bold text-white/80">Coffres actifs</p>
+          <p className="text-xs md:text-sm font-bold text-white/80">{t('Coffres actifs')}</p>
           <p className="text-xl md:text-3xl font-black mt-1 md:mt-2">{data?.activeVaults || 0}</p>
         </div>
         <div className="bg-gradient-to-br from-purple-500 to-purple-600 rounded-2xl p-4 md:p-6 text-white shadow-lg">
-          <p className="text-xs md:text-sm font-bold text-white/80">Coffres complétés</p>
+          <p className="text-xs md:text-sm font-bold text-white/80">{t('Coffres complétés')}</p>
           <p className="text-xl md:text-3xl font-black mt-1 md:mt-2">{data?.completedVaults || 0}</p>
         </div>
         <div className="bg-gradient-to-br from-amber-500 to-amber-600 rounded-2xl p-4 md:p-6 text-white shadow-lg">
-          <p className="text-xs md:text-sm font-bold text-white/80">Pénalités en attente</p>
+          <p className="text-xs md:text-sm font-bold text-white/80">{t('Pénalités en attente')}</p>
           <p className="text-xl md:text-3xl font-black mt-1 md:mt-2">{penalties}</p>
         </div>
       </div>
@@ -242,7 +242,7 @@ export default function StatisticsPage() {
       {vaults.length > 0 && (
         <div className="bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 p-5 md:p-8 shadow-sm">
           <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
-            <h2 className="text-base md:text-lg font-black text-gray-900 dark:text-white">Progression globale</h2>
+            <h2 className="text-base md:text-lg font-black text-gray-900 dark:text-white">{t('Progression globale')}</h2>
             <span className="text-sm font-black text-[#10B981] bg-emerald-50 dark:bg-emerald-900/30 px-3 py-1 rounded-full">{progressGlobal}% atteint</span>
           </div>
           <p className="text-sm text-gray-500 dark:text-gray-400 mb-4">Objectif total de vos coffres : {fmt(totalGoal)}</p>
@@ -264,11 +264,11 @@ export default function StatisticsPage() {
 
         {/* Graphique répartition — colonnes solde par coffre */}
         <div className="bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 p-5 md:p-8 shadow-sm">
-          <h2 className="text-base md:text-lg font-black text-gray-900 dark:text-white mb-1">Répartition par coffre</h2>
+          <h2 className="text-base md:text-lg font-black text-gray-900 dark:text-white mb-1">{t('Répartition par coffre')}</h2>
           <p className="text-sm text-gray-500 dark:text-gray-400 mb-5">Solde actuel dans chaque coffre</p>
 
           {vaults.length === 0 ? (
-            <div className="flex items-center justify-center h-48 text-gray-400 text-sm">Aucun coffre créé</div>
+            <div className="flex items-center justify-center h-48 text-gray-400 text-sm">{t('Aucun coffre créé')}</div>
           ) : (
             <ResponsiveContainer width="100%" height={220}>
               <BarChart data={repartitionData} margin={{ top: 4, right: 8, left: 0, bottom: 0 }} barSize={32}>
@@ -288,11 +288,11 @@ export default function StatisticsPage() {
 
         {/* Graphique progression — colonnes groupées épargné vs objectif */}
         <div className="bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 p-5 md:p-8 shadow-sm">
-          <h2 className="text-base md:text-lg font-black text-gray-900 dark:text-white mb-1">Progression par coffre</h2>
+          <h2 className="text-base md:text-lg font-black text-gray-900 dark:text-white mb-1">{t('Progression par coffre')}</h2>
           <p className="text-sm text-gray-500 dark:text-gray-400 mb-1">Épargné vs objectif — <span className="text-emerald-600 dark:text-emerald-400 font-semibold">cliquez pour l&apos;historique</span></p>
 
           {vaults.length === 0 ? (
-            <div className="flex items-center justify-center h-48 text-gray-400 text-sm">Aucun coffre créé</div>
+            <div className="flex items-center justify-center h-48 text-gray-400 text-sm">{t('Aucun coffre créé')}</div>
           ) : (
             <>
               <ResponsiveContainer width="100%" height={220}>
@@ -329,11 +329,11 @@ export default function StatisticsPage() {
 
       {/* Derniers mouvements */}
       <div className="bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 p-5 md:p-8 shadow-sm">
-        <h2 className="text-base md:text-lg font-black text-gray-900 dark:text-white mb-2">Derniers mouvements</h2>
+        <h2 className="text-base md:text-lg font-black text-gray-900 dark:text-white mb-2">{t('Derniers mouvements')}</h2>
         <p className="text-sm text-gray-500 dark:text-gray-400 mb-4 md:mb-6">Historique de vos transactions récentes</p>
 
         {transactions.length === 0 ? (
-          <p className="text-center text-gray-400 py-8">Aucune transaction récente</p>
+          <p className="text-center text-gray-400 py-8">{t('Aucune transaction récente')}</p>
         ) : (
           <div className="space-y-3">
             {transactions.map((tx) => {

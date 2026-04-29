@@ -81,6 +81,7 @@ export async function POST(
         type: 'deposit',
         amountInCents,
         note: `Dépôt de ${(amountInCents / 100).toFixed(2)}€`,
+        stripePaymentIntentId: paymentIntentId,
       },
     });
 

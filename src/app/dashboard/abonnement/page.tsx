@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { pageCache } from '@/lib/page-cache';
+import { useI18n } from '@/providers/I18nProvider';
 const CACHE_KEY = '/api/user/subscription';
 
 interface Subscription {
@@ -73,6 +74,7 @@ interface Vault {
 }
 
 function AbonnementContent() {
+  const { t } = useI18n();
   const searchParams = useSearchParams();
   const [subscription, setSubscription] = useState<Subscription | null>(
     () => pageCache.get<{ subscription: Subscription }>(CACHE_KEY)?.subscription ?? null
@@ -286,8 +288,8 @@ function AbonnementContent() {
       {/* Header */}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-2xl md:text-4xl font-black text-gray-900 dark:text-white">Mon Abonnement</h1>
-          <p className="text-gray-500 dark:text-gray-400 mt-1 text-sm md:text-base">Gérez votre plan Disciplo</p>
+          <h1 className="text-2xl md:text-4xl font-black text-gray-900 dark:text-white">{t('Mon Abonnement')}</h1>
+          <p className="text-gray-500 dark:text-gray-400 mt-1 text-sm md:text-base">{t('Gérez votre plan Disciplo')}</p>
         </div>
         <Link href="/dashboard/parametres" className="px-4 md:px-5 py-2 md:py-2.5 bg-gray-100 dark:bg-gray-700 text-gray-800 dark:text-white font-bold rounded-xl hover:bg-gray-200 dark:hover:bg-gray-600 transition-all text-sm flex-shrink-0">
           ← Retour
@@ -303,7 +305,7 @@ function AbonnementContent() {
         <div className="bg-gradient-to-br from-emerald-600 to-emerald-800 rounded-2xl p-7 text-white shadow-xl">
           <div className="flex items-start justify-between mb-5">
             <div>
-              <p className="text-xs opacity-70 font-bold uppercase tracking-widest">Abonnement actif</p>
+              <p className="text-xs opacity-70 font-bold uppercase tracking-widest">{t('Abonnement actif')}</p>
               <p className="text-3xl font-black mt-1 capitalize">{currentPlanId ?? 'Disciplo'}</p>
             </div>
             <div className="flex items-center gap-2">
@@ -314,9 +316,9 @@ function AbonnementContent() {
             </div>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-            <div className="bg-white/10 rounded-xl p-4"><p className="text-xs opacity-70 font-bold uppercase">Statut</p><p className="text-lg font-black mt-1">Actif</p></div>
-            {nextPayment && <div className="bg-white/10 rounded-xl p-4"><p className="text-xs opacity-70 font-bold uppercase">Prochain paiement</p><p className="text-lg font-black mt-1">{nextPayment}</p></div>}
-            {memberSince && <div className="bg-white/10 rounded-xl p-4"><p className="text-xs opacity-70 font-bold uppercase">Membre depuis</p><p className="text-lg font-black mt-1">{memberSince}</p></div>}
+            <div className="bg-white/10 rounded-xl p-4"><p className="text-xs opacity-70 font-bold uppercase">{t('Statut')}</p><p className="text-lg font-black mt-1">Actif</p></div>
+            {nextPayment && <div className="bg-white/10 rounded-xl p-4"><p className="text-xs opacity-70 font-bold uppercase">{t('Prochain paiement')}</p><p className="text-lg font-black mt-1">{nextPayment}</p></div>}
+            {memberSince && <div className="bg-white/10 rounded-xl p-4"><p className="text-xs opacity-70 font-bold uppercase">{t('Membre depuis')}</p><p className="text-lg font-black mt-1">{memberSince}</p></div>}
           </div>
         </div>
       ) : isCanceled ? (
@@ -339,7 +341,7 @@ function AbonnementContent() {
         <div className="bg-white dark:bg-gray-800 border-2 border-purple-300 dark:border-purple-700 rounded-2xl p-7 space-y-5">
           <div className="flex items-center gap-3">
             <div>
-              <h2 className="text-xl font-black text-gray-900 dark:text-white">Coffres Duo</h2>
+              <h2 className="text-xl font-black text-gray-900 dark:text-white">{t('Coffres Duo')}</h2>
               <p className="text-sm text-gray-500 dark:text-gray-400">Invitez un partenaire à rejoindre l'un de vos coffres</p>
             </div>
           </div>
@@ -420,7 +422,7 @@ function AbonnementContent() {
       {/* Plans */}
       <div>
         <h2 className="text-2xl font-black text-gray-900 dark:text-white mb-5">
-          {isActive ? 'Changer de plan' : 'Choisir un plan'}
+          {isActive ? t('Changer de plan') : t('Choisir un plan')}
         </h2>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
           {plans.map((plan) => {
@@ -442,7 +444,7 @@ function AbonnementContent() {
                 )}
                 {isCurrent && (
                   <span className="absolute -top-3 left-4 px-3 py-1 text-xs font-black rounded-full bg-emerald-500 text-white">
-                    Plan actuel
+                    {t('Plan actuel')}
                   </span>
                 )}
 
@@ -450,7 +452,7 @@ function AbonnementContent() {
                   <span className={`inline-block px-3 py-1 rounded-lg text-white font-black text-sm bg-gradient-to-r ${plan.color}`}>
                     {plan.name}
                   </span>
-                  <p className="text-gray-400 text-xs mt-2">{plan.description}</p>
+                  <p className="text-gray-400 text-xs mt-2">{t(plan.description)}</p>
                   <p className="text-3xl font-black text-gray-900 dark:text-white mt-2">
                     {plan.price}<span className="text-sm font-normal text-gray-400">{plan.period}</span>
                   </p>
@@ -462,14 +464,14 @@ function AbonnementContent() {
                       <svg className="w-4 h-4 text-emerald-500 flex-shrink-0 mt-0.5" fill="currentColor" viewBox="0 0 20 20">
                         <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
                       </svg>
-                      {f}
+                      {t(f)}
                     </li>
                   ))}
                 </ul>
 
                 {isCurrent ? (
                   <div className="w-full py-3 text-center bg-emerald-50 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300 font-black rounded-xl text-sm">
-                    Plan actuel
+                    {t('Plan actuel')}
                   </div>
                 ) : (
                   <button
@@ -480,10 +482,10 @@ function AbonnementContent() {
                     {isLoading ? (
                       <span className="flex items-center justify-center gap-2">
                         <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                        Ouverture du paiement...
+                        {t('Ouverture du paiement...')}
                       </span>
                     ) : (
-                      `${isActive ? `Passer à ${plan.name}` : `S'abonner — ${plan.price}`}`
+                      isActive ? `${t('Passer à')} ${plan.name}` : `${t("S'abonner —")} ${plan.price}`
                     )}
                   </button>
                 )}
@@ -499,20 +501,20 @@ function AbonnementContent() {
       {isActive && !showConfirmCancel && (
         <div className="text-center">
           <button onClick={() => setShowConfirmCancel(true)} className="text-sm text-gray-400 hover:text-red-500 transition-colors underline">
-            Annuler mon abonnement
+            {t('Annuler mon abonnement')}
           </button>
         </div>
       )}
       {showConfirmCancel && (
         <div className="bg-red-50 dark:bg-red-950 border-2 border-red-200 dark:border-red-800 rounded-2xl p-7 text-center space-y-4">
-          <p className="text-lg font-black text-red-800 dark:text-red-300">Confirmer l&apos;annulation ?</p>
+          <p className="text-lg font-black text-red-800 dark:text-red-300">{t("Confirmer l'annulation ?")}</p>
           <p className="text-red-600 dark:text-red-400 text-sm">
             {nextPayment ? `Accès maintenu jusqu'au ${nextPayment}. Aucun remboursement.` : 'Annulé à la fin de la période en cours.'}
           </p>
           <div className="flex gap-3 w-full max-w-xs mx-auto">
-            <button onClick={() => setShowConfirmCancel(false)} className="flex-1 py-2.5 bg-gray-200 dark:bg-gray-700 font-bold rounded-xl text-sm">Non, garder</button>
+            <button onClick={() => setShowConfirmCancel(false)} className="flex-1 py-2.5 bg-gray-200 dark:bg-gray-700 font-bold rounded-xl text-sm">{t('Non, garder')}</button>
             <button onClick={handleCancel} disabled={canceling} className="flex-1 py-2.5 bg-red-600 text-white font-black rounded-xl text-sm hover:bg-red-700 disabled:opacity-50">
-              {canceling ? 'Annulation...' : 'Oui, annuler'}
+              {canceling ? 'Annulation...' : t('Oui, annuler')}
             </button>
           </div>
         </div>

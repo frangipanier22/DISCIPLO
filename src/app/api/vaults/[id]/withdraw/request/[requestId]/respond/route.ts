@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { authOptions } from '@/lib/auth';
 import { db } from '@/lib/db';
 import { verifyPassword } from '@/lib/utils-server';
+import { processVaultRefund } from '@/lib/refund';
 import { ExtendedSession } from '@/types/index';
 
 export async function POST(
@@ -83,14 +84,20 @@ export async function POST(
       });
     }
 
+    // Rembourser via Stripe (FIFO sur les dépôts)
+    const { refunded, stripeRefundIds } = await processVaultRefund(
+      params.id,
+      withdrawRequest.amountInCents
+    );
+
     await db.transaction.create({
       data: {
         vaultId: params.id,
         type: 'withdraw',
         amountInCents: withdrawRequest.amountInCents,
         note: withdrawRequest.isBreakingRules
-          ? `Retrait de ${(withdrawRequest.amountInCents / 100).toFixed(2)}€ (rupture approuvée)`
-          : `Retrait de ${(withdrawRequest.amountInCents / 100).toFixed(2)}€ (approuvé)`,
+          ? `Retrait de ${(withdrawRequest.amountInCents / 100).toFixed(2)}€ (rupture approuvée) — remboursé ${(refunded / 100).toFixed(2)}€ via Stripe`
+          : `Retrait de ${(withdrawRequest.amountInCents / 100).toFixed(2)}€ (approuvé) — remboursé ${(refunded / 100).toFixed(2)}€ via Stripe`,
       },
     });
 
@@ -104,7 +111,14 @@ export async function POST(
       data: { status: 'approved', respondedAt: new Date() },
     });
 
-    return NextResponse.json({ success: true, action: 'approved', vault: updatedVault });
+    return NextResponse.json({
+      success: true,
+      action: 'approved',
+      vault: updatedVault,
+      refunded,
+      stripeRefundIds,
+      message: `Retrait approuvé. ${(refunded / 100).toFixed(2)}€ remboursés sur la carte du demandeur sous 5 à 10 jours.`,
+    });
   } catch (error) {
     console.error('POST /api/vaults/[id]/withdraw/request/[requestId]/respond:', error);
     return NextResponse.json({ error: 'Erreur interne du serveur' }, { status: 500 });

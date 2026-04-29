@@ -94,8 +94,12 @@ function relativeTime(iso: string): string {
 
 export default function NotificationBell() {
   const router = useRouter();
-  const { notifications, unreadCount, isConnected, markAsRead, markAllAsRead } =
+  const { notifications, isConnected, markAsRead, markAllAsRead } =
     useNotifications();
+
+  // Afficher uniquement les notifications de type message
+  const msgNotifications = notifications.filter(n => n.type === 'message');
+  const unreadCount = msgNotifications.filter(n => !n.read).length;
 
   const [open, setOpen] = useState(false);
   const [ringing, setRinging] = useState(false);
@@ -193,17 +197,17 @@ export default function NotificationBell() {
 
           {/* Liste */}
           <div className="max-h-80 overflow-y-auto overscroll-contain">
-            {notifications.length === 0 ? (
+            {msgNotifications.length === 0 ? (
               <div className="py-10 text-center">
                 <div className="w-10 h-10 mx-auto mb-2 flex items-center justify-center text-gray-300 dark:text-gray-600">
                 <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" className="w-10 h-10"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" /></svg>
               </div>
                 <p className="text-sm text-gray-500 dark:text-gray-400 font-semibold">
-                  Aucune notification
+                  Aucun message
                 </p>
               </div>
             ) : (
-              notifications.map(notif => {
+              msgNotifications.map(notif => {
                 const meta = TYPE_META[notif.type] ?? TYPE_META.system;
                 return (
                   <button

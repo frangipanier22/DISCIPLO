@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
+import { useI18n } from '@/providers/I18nProvider';
 
 interface Vault {
   id: string;
@@ -32,6 +33,7 @@ const FALLBACK_RATES: Record<string, number> = {
 };
 
 export default function ConvertirPage() {
+  const { t, formatCurrency } = useI18n();
   const [montant, setMontant] = useState('');
   const [deviseDe, setDeviseDe] = useState('EUR');
   const [devisesVers, setDevisesVers] = useState('USD');
@@ -132,13 +134,13 @@ export default function ConvertirPage() {
           </svg>
         </div>
         <div>
-          <h2 className="text-2xl font-black text-gray-900 dark:text-white mb-2">Fonctionnalité Premium</h2>
+          <h2 className="text-2xl font-black text-gray-900 dark:text-white mb-2">{t('Fonctionnalité Premium')}</h2>
           <p className="text-gray-600 dark:text-gray-400 max-w-md">
             Le convertisseur de devises est réservé aux abonnés actifs.
           </p>
         </div>
         <Link href="/dashboard/abonnement" className="px-8 py-3 bg-gradient-to-r from-[#10B981] to-[#FCD34D] text-black font-bold rounded-xl hover:shadow-lg transition transform hover:scale-105">
-          Voir les abonnements
+          {t('Voir les abonnements')}
         </Link>
       </div>
     );
@@ -150,7 +152,7 @@ export default function ConvertirPage() {
   return (
     <div className="space-y-6 md:space-y-8">
       <div>
-        <h1 className="text-2xl md:text-4xl font-black text-gray-900 dark:text-white mb-2">Convertisseur de Devises</h1>
+        <h1 className="text-2xl md:text-4xl font-black text-gray-900 dark:text-white mb-2">{t('Convertisseur de Devises')}</h1>
         <div className="flex items-center gap-2 flex-wrap">
           {ratesLoading ? (
             <span className="flex items-center gap-1.5 text-xs text-gray-400">
@@ -175,7 +177,7 @@ export default function ConvertirPage() {
             <div className="space-y-5">
               {/* Montant */}
               <div>
-                <label className="block text-xs font-black uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-2">Montant</label>
+                <label className="block text-xs font-black uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-2">{t('Montant')}</label>
                 <input
                   type="number"
                   value={montant}
@@ -190,7 +192,7 @@ export default function ConvertirPage() {
               {/* De / Vers avec bouton swap */}
               <div className="flex items-end gap-3">
                 <div className="flex-1">
-                  <label className="block text-xs font-black uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-2">De</label>
+                  <label className="block text-xs font-black uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-2">{t('De')}</label>
                   <select
                     value={deviseDe}
                     onChange={e => { setDeviseDe(e.target.value); setResultat(null); }}
@@ -214,7 +216,7 @@ export default function ConvertirPage() {
                 </button>
 
                 <div className="flex-1">
-                  <label className="block text-xs font-black uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-2">Vers</label>
+                  <label className="block text-xs font-black uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-2">{t('Vers')}</label>
                   <select
                     value={devisesVers}
                     onChange={e => { setDevisesVers(e.target.value); setResultat(null); }}
@@ -239,7 +241,7 @@ export default function ConvertirPage() {
                 disabled={ratesLoading || !montant}
                 className="w-full py-4 bg-gradient-to-r from-[#10B981] to-[#FCD34D] text-black font-black rounded-xl hover:shadow-lg transition transform hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none text-lg"
               >
-                Convertir
+                {t('Convertir')}
               </button>
 
               {/* Résultat */}
@@ -262,7 +264,7 @@ export default function ConvertirPage() {
           {/* Tableau des taux */}
           <div className="bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 p-5 md:p-8 shadow-sm">
             <div className="flex items-center justify-between mb-4">
-              <h3 className="text-lg font-black text-gray-900 dark:text-white">Taux depuis 1 EUR</h3>
+              <h3 className="text-lg font-black text-gray-900 dark:text-white">{t('Taux depuis 1 EUR')}</h3>
               {ratesLoading && <span className="w-4 h-4 border-2 border-emerald-400 border-t-transparent rounded-full animate-spin block" />}
             </div>
             <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
@@ -285,9 +287,9 @@ export default function ConvertirPage() {
         {/* Coffres */}
         <div>
           <div className="bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 p-5 md:p-8 shadow-sm">
-            <h3 className="text-lg font-black text-gray-900 dark:text-white mb-4">Vos Coffres</h3>
+            <h3 className="text-lg font-black text-gray-900 dark:text-white mb-4">{t('Vos Coffres')}</h3>
             {vaults.length === 0 ? (
-              <p className="text-sm text-gray-400 text-center py-4">Aucun coffre créé</p>
+              <p className="text-sm text-gray-400 text-center py-4">{t('Aucun coffre créé')}</p>
             ) : (
               <div className="space-y-3">
                 {vaults.map(vault => (
@@ -298,7 +300,7 @@ export default function ConvertirPage() {
                   >
                     <p className="font-bold text-gray-900 dark:text-white text-sm truncate">{vault.name}</p>
                     <p className="text-lg font-black text-blue-600 dark:text-blue-400">
-                      {(vault.balanceInCents / 100).toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' })}
+                      {formatCurrency(vault.balanceInCents)}
                     </p>
                   </button>
                 ))}

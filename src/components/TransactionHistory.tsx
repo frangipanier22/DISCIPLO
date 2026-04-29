@@ -1,6 +1,7 @@
 'use client';
 
-import { formatCurrency, cn } from '@/lib/utils-client';
+import { cn } from '@/lib/utils-client';
+import { useI18n } from '@/providers/I18nProvider';
 
 interface Transaction {
   id: string;
@@ -15,16 +16,13 @@ interface TransactionHistoryProps {
 }
 
 export function TransactionHistory({ transactions }: TransactionHistoryProps) {
+  const { formatCurrency, t, lang } = useI18n();
   const getTypeLabel = (type: string) => {
     switch (type) {
-      case 'deposit':
-        return 'Dépôt';
-      case 'withdraw':
-        return 'Retrait';
-      case 'penalty':
-        return 'Pénalité';
-      default:
-        return type;
+      case 'deposit': return t('Dépôt');
+      case 'withdraw': return t('Retrait');
+      case 'penalty': return t('Pénalité');
+      default: return type;
     }
   };
 
@@ -57,7 +55,7 @@ export function TransactionHistory({ transactions }: TransactionHistoryProps) {
   if (transactions.length === 0) {
     return (
       <div className="rounded-lg border border-gray-200 bg-gray-50 p-6 text-center">
-        <p className="text-gray-500">Aucune transaction</p>
+        <p className="text-gray-500">{t('Aucune transaction')}</p>
       </div>
     );
   }
@@ -75,7 +73,7 @@ export function TransactionHistory({ transactions }: TransactionHistoryProps) {
             </p>
             {tx.note && <p className="text-sm text-gray-500">{tx.note}</p>}
             <p className="text-xs text-gray-400">
-              {new Date(tx.createdAt).toLocaleDateString('fr-FR', {
+              {new Date(tx.createdAt).toLocaleDateString(lang || 'fr', {
                 year: 'numeric',
                 month: 'short',
                 day: 'numeric',

@@ -1,10 +1,7 @@
 'use client';
 
 import { useState, useMemo } from 'react';
-
-function fmt(euros: number) {
-  return euros.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });
-}
+import { useI18n } from '@/providers/I18nProvider';
 
 type Unit = 'jours' | 'semaines' | 'mois' | 'annees';
 
@@ -32,6 +29,8 @@ const unitConfig: Record<Unit, { label: string; min: number; max: number; step: 
 };
 
 export default function SimulateurPage() {
+  const { t, formatCurrency } = useI18n();
+  const fmt = (euros: number) => formatCurrency(Math.round(euros * 100));
   const [capital, setCapital] = useState('500');
   const [mensuel, setMensuel] = useState('100');
   const [taux, setTaux] = useState('3');
@@ -39,6 +38,13 @@ export default function SimulateurPage() {
   const [unit, setUnit] = useState<Unit>('mois');
 
   const cfg = unitConfig[unit];
+
+  const unitLabels: Record<Unit, string> = {
+    jours: t('Jours'),
+    semaines: t('Semaines'),
+    mois: t('Mois'),
+    annees: t('Années'),
+  };
 
   const result = useMemo(() => {
     const P = parseFloat(capital) || 0;
@@ -71,7 +77,7 @@ export default function SimulateurPage() {
   return (
     <div className="max-w-2xl mx-auto space-y-6">
       <div>
-        <h1 className="text-2xl md:text-3xl font-black text-gray-900 dark:text-white">Simulateur d&apos;épargne</h1>
+        <h1 className="text-2xl md:text-3xl font-black text-gray-900 dark:text-white">{t("Simulateur d'épargne")}</h1>
         <p className="text-gray-500 text-sm mt-1">Combien vais-je avoir si j&apos;épargne régulièrement ?</p>
       </div>
 
@@ -80,7 +86,7 @@ export default function SimulateurPage() {
         {/* Capital de départ */}
         <div>
           <div className="flex justify-between items-center mb-2">
-            <label className="text-sm font-black text-gray-700 dark:text-gray-300">Capital de départ</label>
+            <label className="text-sm font-black text-gray-700 dark:text-gray-300">{t('Capital de départ')}</label>
             <span className="text-lg font-black text-emerald-600">{fmt(parseFloat(capital) || 0)}</span>
           </div>
           <input type="range" min="0" max="10000" step="100" value={capital}
@@ -92,7 +98,7 @@ export default function SimulateurPage() {
         {/* Épargne périodique */}
         <div>
           <div className="flex justify-between items-center mb-2">
-            <label className="text-sm font-black text-gray-700 dark:text-gray-300">Je dépose chaque mois</label>
+            <label className="text-sm font-black text-gray-700 dark:text-gray-300">{t('Je dépose chaque mois')}</label>
             <span className="text-lg font-black text-emerald-600">{fmt(parseFloat(mensuel) || 0)}</span>
           </div>
           <input type="range" min="0" max="2000" step="10" value={mensuel}
@@ -104,7 +110,7 @@ export default function SimulateurPage() {
         {/* Durée avec sélecteur d'unité */}
         <div>
           <div className="flex justify-between items-center mb-2">
-            <label className="text-sm font-black text-gray-700 dark:text-gray-300">Pendant</label>
+            <label className="text-sm font-black text-gray-700 dark:text-gray-300">{t('Pendant')}</label>
             <span className="text-lg font-black text-purple-600">{result.dureeLabel}</span>
           </div>
 
@@ -122,7 +128,7 @@ export default function SimulateurPage() {
               }}
                 className={`flex-1 py-1.5 text-xs font-black rounded-lg transition-all ${unit === u ? 'bg-purple-600 text-white shadow' : 'bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-400 hover:bg-purple-100 dark:hover:bg-purple-900/30'}`}
               >
-                {unitConfig[u].label}
+                {unitLabels[u]}
               </button>
             ))}
           </div>
@@ -132,8 +138,8 @@ export default function SimulateurPage() {
             onChange={e => setDureeVal(e.target.value)}
             className="w-full accent-purple-500" />
           <div className="flex justify-between text-xs text-gray-400 mt-1">
-            <span>1 {unitConfig[unit].label.toLowerCase().replace('années','an').replace('semaines','semaine').replace('mois','mois').replace('jours','jour')}</span>
-            <span>{cfg.max} {unitConfig[unit].label.toLowerCase()}</span>
+            <span>1 {unitLabels[unit].toLowerCase().replace('années','an').replace('semaines','semaine').replace('mois','mois').replace('jours','jour')}</span>
+            <span>{cfg.max} {unitLabels[unit].toLowerCase()}</span>
           </div>
 
           {/* Saisie numérique directe */}
@@ -147,7 +153,7 @@ export default function SimulateurPage() {
               }}
               className="w-20 px-3 py-1.5 text-sm font-black border-2 border-purple-300 dark:border-purple-700 rounded-xl bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:outline-none focus:border-purple-500 text-center"
             />
-            <span className="text-sm text-gray-500 font-semibold">{unitConfig[unit].label.toLowerCase()}</span>
+            <span className="text-sm text-gray-500 font-semibold">{unitLabels[unit].toLowerCase()}</span>
             <span className="text-xs text-gray-400 ml-1">({result.mois} versements mensuels)</span>
           </div>
         </div>
@@ -155,7 +161,7 @@ export default function SimulateurPage() {
         {/* Taux */}
         <div>
           <div className="flex justify-between items-center mb-2">
-            <label className="text-sm font-black text-gray-700 dark:text-gray-300">Taux d&apos;intérêt annuel</label>
+            <label className="text-sm font-black text-gray-700 dark:text-gray-300">{t("Taux d'intérêt annuel")}</label>
             <span className="text-lg font-black text-amber-500">{taux}%</span>
           </div>
           <input type="range" min="0" max="10" step="0.1" value={taux}
@@ -177,8 +183,8 @@ export default function SimulateurPage() {
             <div className="h-full bg-yellow-300 rounded-r-full transition-all duration-500" style={{ width: `${pct}%` }} />
           </div>
           <div className="flex justify-between text-xs text-emerald-100">
-            <span><span className="inline-block w-2.5 h-2.5 rounded-sm bg-white/70 mr-1 align-middle" />Argent déposé : {fmt(result.depose)}</span>
-            <span><span className="inline-block w-2.5 h-2.5 rounded-sm bg-yellow-300 mr-1 align-middle" />Intérêts : {fmt(result.interets)}</span>
+            <span><span className="inline-block w-2.5 h-2.5 rounded-sm bg-white/70 mr-1 align-middle" />{t('Argent déposé')} : {fmt(result.depose)}</span>
+            <span><span className="inline-block w-2.5 h-2.5 rounded-sm bg-yellow-300 mr-1 align-middle" />{t('Intérêts')} : {fmt(result.interets)}</span>
           </div>
         </div>
       </div>
@@ -186,17 +192,17 @@ export default function SimulateurPage() {
       {/* Cartes résumé */}
       <div className="grid grid-cols-3 gap-3">
         <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-4 text-center">
-          <p className="text-xs text-gray-500 font-bold mb-1">Total déposé</p>
+          <p className="text-xs text-gray-500 font-bold mb-1">{t('Total déposé')}</p>
           <p className="text-base font-black text-blue-600">{fmt(result.depose)}</p>
           <p className="text-[10px] text-gray-400 mt-0.5">{result.mois} versements</p>
         </div>
         <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-4 text-center">
-          <p className="text-xs text-gray-500 font-bold mb-1">Intérêts gagnés</p>
+          <p className="text-xs text-gray-500 font-bold mb-1">{t('Intérêts gagnés')}</p>
           <p className="text-base font-black text-amber-500">{fmt(result.interets)}</p>
           <p className="text-[10px] text-gray-400 mt-0.5">+{result.ratio}% bonus</p>
         </div>
         <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-4 text-center">
-          <p className="text-xs text-gray-500 font-bold mb-1">Durée</p>
+          <p className="text-xs text-gray-500 font-bold mb-1">{t('Durée')}</p>
           <p className="text-base font-black text-purple-600">{result.dureeLabel}</p>
           <p className="text-[10px] text-gray-400 mt-0.5">{result.mois} mois</p>
         </div>

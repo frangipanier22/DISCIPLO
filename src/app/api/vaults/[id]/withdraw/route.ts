@@ -5,6 +5,7 @@ import { db } from '@/lib/db';
 import { stripe } from '@/lib/stripe';
 import { verifyPassword } from '@/lib/utils-server';
 import { isDateInFuture } from '@/lib/utils-client';
+import { processVaultRefund } from '@/lib/refund';
 import { ExtendedSession } from '@/types/index';
 
 export async function POST(
@@ -115,24 +116,25 @@ export async function POST(
       });
     }
 
+    // Rembourser via Stripe (FIFO sur les dépôts)
+    const { refunded, missing, stripeRefundIds } = await processVaultRefund(params.id, amountInCents);
+
     // Créer la transaction de retrait
     const transaction = await db.transaction.create({
       data: {
         vaultId: params.id,
         type: 'withdraw',
         amountInCents,
-        note: isBreakingRules 
-          ? `Retrait de ${amount}€ (rupture de coffre Disciplo)`
-          : `Retrait de ${amount}€`,
+        note: isBreakingRules
+          ? `Retrait de ${amount}€ (rupture) — remboursé ${(refunded / 100).toFixed(2)}€ via Stripe`
+          : `Retrait de ${amount}€ — remboursé ${(refunded / 100).toFixed(2)}€ via Stripe`,
       },
     });
 
-    // Mettre à jour le solde du coffre Disciplo
+    // Mettre à jour le solde du coffre
     const updatedVault = await db.vault.update({
       where: { id: params.id },
-      data: {
-        balanceInCents: { decrement: amountInCents },
-      },
+      data: { balanceInCents: { decrement: amountInCents } },
     });
 
     return NextResponse.json({
@@ -140,9 +142,12 @@ export async function POST(
       transaction,
       penalty,
       isBreakingRules,
+      refunded,
+      missing,
+      stripeRefundIds,
       message: isBreakingRules
-        ? 'Retrait effectué, mais une pénalité de 3,50€ a été appliquée'
-        : 'Retrait effectué avec succès',
+        ? `Retrait effectué avec pénalité. ${(refunded / 100).toFixed(2)}€ remboursés sur votre carte sous 5 à 10 jours.`
+        : `Retrait effectué. ${(refunded / 100).toFixed(2)}€ remboursés sur votre carte sous 5 à 10 jours.`,
     });
   } catch (error) {
     console.error('POST /api/vaults/[id]/withdraw:', error);
